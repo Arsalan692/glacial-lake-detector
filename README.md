@@ -1,6 +1,6 @@
 # Glacial Lake Detector
 
-Do glacial-lake classifiers trained in the Karakoram still work in the Hindu Kush? We map glacial lakes in northern Pakistan with Sentinel-1/2 and elevation data in Google Earth Engine, compare four tuned machine-learning models with a U-Net, test them on mountains they never saw, and measure lake growth up to 2025.
+Do glacial-lake classifiers trained in the Karakoram still work in the Hindu Kush? We map glacial lakes in northern Pakistan with Sentinel-1/2 and elevation data in Google Earth Engine, compare four tuned machine-learning models (a U-Net is a planned extension), test them on mountains they never saw, and measure lake growth up to 2025.
 
 - **Work plan (who does what):** [PLAN.md](PLAN.md)
 - **Team brief:** [docs/Glacial_Lake_Team_Brief.pdf](docs/Glacial_Lake_Team_Brief.pdf)

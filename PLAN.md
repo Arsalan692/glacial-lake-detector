@@ -1,41 +1,45 @@
 # Work Plan: two people in parallel
 
-**Team:** Ibad (Person A) and Arsalan (Person B)
+**Team:** Ibad (Person A, data) and Arsalan (Person B, models)
 **Start:** Sat 28 Nov 2026. **Target submit:** Tue 1 Dec night. Wed 2 Dec is buffer only.
-**Topic:** Do glacial-lake classifiers trained in the Karakoram still work in the Hindu Kush? Full background: [docs/Glacial_Lake_Team_Brief.pdf](docs/Glacial_Lake_Team_Brief.pdf), sources: [docs/RESEARCH_LOG.md](docs/RESEARCH_LOG.md).
+**Topic (approved):** Do glacial-lake classifiers trained in the Karakoram still work in the Hindu Kush? Full background: [docs/Glacial_Lake_Team_Brief.pdf](docs/Glacial_Lake_Team_Brief.pdf), sources: [docs/RESEARCH_LOG.md](docs/RESEARCH_LOG.md).
+
+> **Deep learning (U-Net) is NOT in this plan.** It is an extra, not a course requirement. We do it only after everything below is finished. See section 9. (The team brief PDF still mentions the U-Net; this plan replaces it for now.)
 
 ---
 
 ## 1. The split in one picture
 
-| | **Person A: Ibad** | **Person B: Arsalan** |
+| | **Person A: Ibad (data)** | **Person B: Arsalan (models)** |
 |---|---|---|
-| Owns | GEE feature stack, pixel table, EDA, 4 classic ML models + 2 baselines, SHAP, 2017/19→2025 change maps | Image tiles, U-Net, the shared evaluation notebook, failure analysis by lake size |
-| Paper sections | Data, Preprocessing, EDA, Classic-model method, Change results | Introduction, Related Work, U-Net method, Model comparison results |
-| Slides | Data + classic models + change | Problem + U-Net + comparison |
-| Together | Day 1 setup, Discussion, Conclusion, final proofread | |
+| Owns | GEE feature stack, pixel table (CSV), test-area tiles, 2019/2016→2025 lake-change maps | EDA + preprocessing, 4 tuned classic models + 2 baselines, feature ablation, SHAP, the evaluation notebook (all metrics) |
+| Paper sections | Introduction, Related Work, Data and Study Area, Change results | Preprocessing + EDA, Models and Tuning, Evaluation method, Model comparison results |
+| Slides | Problem, data, change maps | EDA, models, results |
+| Together | Day 1 setup, Discussion, Conclusion, abstract, final proofread | |
 
-**Rule that keeps us from blocking each other:** both people use the *same* inputs (`src/config.py` and `src/features.py`) and every model writes its predictions in the *same* format (section 3). Then one notebook scores all models fairly.
+**Rule that keeps us from blocking each other:** both people use the *same* settings (`src/config.py`) and the *same* data format (section 3). Arsalan can write and test all model code on a small fake CSV with the agreed columns before the real CSV arrives.
 
 **Rule that keeps Git clean:** each person edits only the files they own (section 4). Always `git pull` before you start and before you push.
 
 ---
 
-## 2. The one dependency, and how we avoid waiting
+## 2. The dependencies, and how we avoid waiting
 
-Arsalan's tiles need the feature stack that Ibad builds in `src/features.py`. So:
+| Arsalan needs | From Ibad | When | Until then, Arsalan does |
+|---|---|---|---|
+| Pixel CSV | notebook 02 | Day 2 midday | Model + tuning code on a fake CSV with the same columns; Methods outline for the paper |
+| Test-area tiles (Shigar, Chitral) | notebook 03 | Day 2 evening | Tuning on the CSV; evaluation code on fake tiles |
 
-1. Day 1 morning, Ibad writes `src/features.py` first (about 2–3 hours) and pushes it.
-2. Until then, Arsalan does work that needs no satellite data: Colab GPU setup, U-Net code tested on random fake tiles, the evaluation notebook skeleton, and the Introduction + Related Work draft.
-
-After that push, nobody waits on anybody until Day 3 evening.
+| Ibad needs | From Arsalan | When | Until then, Ibad does |
+|---|---|---|---|
+| Best trained model (`.pkl` on Drive) | notebook 05 | Day 3 evening | Builds and exports the old-year and 2025 feature stacks so they are ready to predict on |
 
 ---
 
 ## 3. Shared contracts (agree on Day 1, then do not change without telling the other person)
 
 ### 3.1 Settings: `src/config.py`
-Study areas, dates, bands, scale, projection, block size, random seed. Already started; Ibad fills the study-area polygons on Day 1.
+Study areas, dates, bands, scale, projection, block size, random seed, model names. Ibad fills the study-area polygons on Day 1.
 
 ### 3.2 Features (same for every model)
 | Group | Features |
@@ -46,20 +50,25 @@ Study areas, dates, bands, scale, projection, block size, random seed. Already s
 
 Ablation sets: `optical`, `optical+dem`, `optical+dem+radar` (names fixed in config).
 
-### 3.3 Test areas (the "two exams")
+### 3.3 Pixel CSV columns (Ibad writes, Arsalan reads)
+`area, block_id, fold, x, y, <the 14 features in config order>, label, sample_type`
+- `label`: 1 = lake, 0 = not lake
+- `sample_type`: `lake`, `shadow`, `ice_snow`, `river`, `other` (so we can report errors by type)
+- `fold`: 0–4 for Hunza + Gilgit; `-1` for Shigar and Chitral (test only)
+
+### 3.4 Test areas (the "two exams")
 - **Train area:** Hunza + Gilgit (Karakoram), split into 5 km blocks, 5 folds (fixed seed).
 - **Exam A (same range):** spatial-block cross-validation inside Hunza + Gilgit, plus Shigar (Karakoram, never trained on).
 - **Exam B (new range):** Chitral (Hindu Kush, never trained on).
 - Random pixel splits are **not** allowed anywhere, including inside hyperparameter tuning.
 
-### 3.4 Prediction format (so one notebook can score everything)
-Every model saves, for every test tile, a 0/1 lake mask:
-`outputs/predictions/<model>/<area>/<tile_id>.tif` (same size and projection as the tile).
-Model names: `logreg`, `otsu`, `rf`, `xgb`, `lgbm`, `svm`, `unet`.
-Classic models predict pixel-by-pixel on the same tiles Arsalan exports, so the U-Net and the tree models are scored on exactly the same ground.
+### 3.5 Why we also need tiles
+The pixel CSV is balanced (half lake), but real mountains are ~95% not-lake. Scoring only on the balanced CSV would make precision look too good, and it cannot tell us which whole lakes were missed. So Ibad exports full 256×256 tiles (features + true lake mask) for Shigar and Chitral, and Arsalan's models predict every pixel in them. Predictions are saved as:
+`outputs/predictions/<model>/<area>/<tile_id>.tif`
+Model names: `logreg`, `otsu`, `rf`, `xgb`, `lgbm`, `svm`. (These tiles will also be reused if we add the U-Net later.)
 
-### 3.5 Data never goes to GitHub
-Labels (HKH-PK-2020) must not be re-uploaded publicly. All data lives in a shared Google Drive folder `glacial-lake-data/`. The repo holds code, notebooks, small result tables and figures only (`.gitignore` already blocks `data/` and `*.tif`).
+### 3.6 Data never goes to GitHub
+Labels (HKH-PK-2020) must not be re-uploaded publicly. All data and trained models live in a shared Google Drive folder `glacial-lake-data/`. The repo holds code, notebooks, small result tables and figures only (`.gitignore` already blocks `data/`, `*.tif`, `*.pkl`).
 
 ---
 
@@ -67,17 +76,17 @@ Labels (HKH-PK-2020) must not be re-uploaded publicly. All data lives in a share
 
 | File | Owner | What it does |
 |---|---|---|
-| `src/config.py` | A (B reviews) | All shared settings |
-| `src/features.py` | A | Builds the GEE feature stack for any area and date range |
-| `notebooks/01_study_areas_and_features.ipynb` | A | Draws areas, checks images, visual check of features |
-| `notebooks/02_pixel_sampling.ipynb` | A | ~30,000 balanced pixels incl. hard negatives → CSV |
-| `notebooks/03_tile_export.ipynb` | B | 256×256 tiles + lake masks for all 4 areas → Drive |
-| `notebooks/04_eda_preprocessing.ipynb` | A | Missing values, outliers, scaling, distributions, correlations |
-| `notebooks/05_classic_models.ipynb` | A | Tune + train LogReg, Otsu, RF, XGB, LGBM, SVM; predict on tiles; SHAP |
-| `notebooks/06_unet.ipynb` | B | Train + tune U-Net (ResNet-18 encoder); predict on tiles |
-| `notebooks/07_evaluate_compare.ipynb` | B | Scores all models: F1, IoU, precision, recall, transfer gap, size bins, McNemar |
-| `notebooks/08_lake_change.ipynb` | A | Best model on old year vs 2025; lakes gained, area growth, GLOF watch list |
-| `paper/` | both, by section | Paper source (format to confirm with instructor) |
+| `src/config.py` | Ibad (Arsalan reviews) | All shared settings |
+| `src/features.py` | Ibad | Builds the GEE feature stack for any area and date range |
+| `notebooks/01_study_areas_and_features.ipynb` | Ibad | Draws areas, counts images, visual check of features vs labels |
+| `notebooks/02_pixel_sampling.ipynb` | Ibad | ~30,000 balanced pixels incl. hard negatives → CSV (section 3.3) |
+| `notebooks/03_test_tiles.ipynb` | Ibad | 256×256 tiles + lake masks for Shigar and Chitral → Drive |
+| `notebooks/04_eda_preprocessing.ipynb` | Arsalan | Missing values, outliers, scaling, distributions, correlations, maps |
+| `notebooks/05_classic_models.ipynb` | Arsalan | Tune + train LogReg, Otsu, RF, XGB, LGBM, SVM; ablation; SHAP; save best model |
+| `notebooks/06_predict_tiles.ipynb` | Arsalan | Every model predicts every test tile (section 3.5 format) |
+| `notebooks/07_evaluate_compare.ipynb` | Arsalan | F1, IoU, precision, recall, transfer gap, detection by lake size and type, McNemar |
+| `notebooks/08_lake_change.ipynb` | Ibad | Best model on old year vs 2025; lakes gained, area growth, GLOF watch list |
+| `paper/` | both, by section | Paper source |
 | `slides/` | both | Final slides |
 
 ---
@@ -85,51 +94,50 @@ Labels (HKH-PK-2020) must not be re-uploaded publicly. All data lives in a share
 ## 5. Day-by-day
 
 ### Day 1: Sat 28 Nov
-| Time | Ibad (A) | Arsalan (B) |
+| Time | Ibad (data) | Arsalan (models) |
 |---|---|---|
-| First hour, together | Both: Earth Engine sign-up + a Google Cloud project; create shared Drive folder; download labels from Zenodo; A uploads labels to GEE as an asset and shares it with B | |
-| Morning | Fill study areas in `config.py`; write `src/features.py`; **push** | Colab GPU notebook; U-Net code on random fake 256×256 tiles; evaluation notebook skeleton that reads section 3.4 format |
-| Afternoon | **Check image availability:** count Sentinel-2 SR images for Aug–Oct 2016, 2017, 2018, 2019 in Hunza (see risk 1). Notebook 01: visual check of features vs lake labels | Notebook 03: export tiles for Hunza + Gilgit first (uses `features.py`) |
-| Evening | Start notebook 02 (pixel sampling) | Paper: Introduction + Related Work draft |
+| First hour, together | Both: Earth Engine sign-up + a Google Cloud project; create shared Drive folder; download labels from Zenodo; Ibad uploads labels to GEE as an asset and shares it | |
+| Morning | Fill study areas in `config.py`; write `src/features.py`; **push** | Make a fake CSV with the section 3.3 columns; write notebook 05 skeleton (block-CV, Optuna, 6 models) and run it on the fake data |
+| Afternoon | **Check image availability** for Aug–Oct 2016/2017/2018/2019 in Hunza (risk 1). Notebook 01: visual check | Notebook 04 skeleton (EDA plots, scaling inside the CV pipeline); notebook 07 skeleton on fake tiles |
+| Evening | Start notebook 02 (pixel sampling) | Paper: Methods outline (preprocessing, models, tuning, metrics) |
 
 ### Day 2: Sun 29 Nov
-| Ibad (A) | Arsalan (B) |
+| Ibad (data) | Arsalan (models) |
 |---|---|
-| Notebook 02: export pixel CSV for all 4 areas | Finish tile exports (Shigar, Chitral) |
-| Notebook 04: EDA + preprocessing + plots | Notebook 06: first U-Net training, Exam A folds |
-| Notebook 05: baselines + RF working end-to-end | Paper: U-Net method section |
+| Notebook 02: export pixel CSV for all 4 areas → Drive (**by midday**) | Notebook 04 on the real CSV: EDA + preprocessing |
+| Notebook 03: export Shigar + Chitral test tiles → Drive (**by evening**) | Notebook 05: baselines + Random Forest end-to-end; start tuning XGB, LGBM |
+| Paper: Introduction + Related Work | |
 
 ### Day 3: Mon 30 Nov
-| Ibad (A) | Arsalan (B) |
+| Ibad (data) | Arsalan (models) |
 |---|---|
-| Tune RF, XGB, LGBM, SVM with block-CV; ablation (3 feature sets) | Tune U-Net (learning rate, batch, epochs); Exam A + Exam B predictions |
-| Predict all classic models on test tiles (section 3.4 format); **push by evening** | Notebook 07: score U-Net; plug in classic predictions as they arrive |
-| SHAP charts | Failure breakdown by lake size |
+| Build + export old-year and 2025 feature stacks for notebook 08 | Finish tuning RF, XGB, LGBM, SVM; ablation (3 feature sets); SHAP |
+| Paper: Data and Study Area section, data figures and maps | Notebook 06: predict all test tiles; notebook 07: all metrics, transfer gap, size bins |
+| | **Evening:** best model `.pkl` → Drive |
 
 ### Day 4: Tue 1 Dec (submit tonight)
-| Ibad (A) | Arsalan (B) |
+| Ibad (data) | Arsalan (models) |
 |---|---|
-| Notebook 08: change map + numbers, compare with 2022–24 inventory, GLOF watch list | Final comparison table + transfer chart + McNemar |
-| Paper: Data, Preprocessing, EDA, Classic method, Change results | Paper: Results (comparison) |
-| **Together, evening:** Discussion, Conclusion, abstract, IEEE references, slides, README dataset links, proofread, submit | |
+| Notebook 08: change map + numbers, compare with the 2022–24 inventory, GLOF watch list | McNemar test; final comparison table + transfer chart |
+| Paper: Change results; README dataset links | Paper: Results (model comparison) |
+| **Together, evening:** Discussion, Conclusion, abstract, IEEE references, slides, proofread, submit | |
 
-### Day 5: Wed 2 Dec: buffer only. If the deadline is really the 1st, there is no buffer, so cut using section 7 early.
+### Day 5: Wed 2 Dec: buffer. If time is left, start the U-Net (section 9).
 
 ---
 
 ## 6. Known risks
 
-1. **Sentinel-2 surface reflectance may be missing for 2016.** GEE's `S2_SR_HARMONIZED` starts in 2017 and is patchy in Asia before 2019. If Hunza has few images for Aug–Oct 2016/2017, the change study becomes **2019 → 2025** (still useful, and the 2022–24 inventory still works as a check). Decide on Day 1 afternoon.
-2. **Clouds/snow:** use Aug–Oct median composites with the s2cloudless mask.
+1. **Sentinel-2 surface reflectance may be missing for 2016.** GEE's `S2_SR_HARMONIZED` starts in 2017 and is patchy in Asia before 2019. If Hunza has few images for Aug–Oct 2016/2017, the change study becomes **2019 → 2025**. Decide on Day 1 afternoon.
+2. **Clouds/snow:** Aug–Oct median composites with the s2cloudless mask.
 3. **Shadows look like water:** slope, hillshade and radar features; hard-negative sampling.
 4. **Exports are slow:** start GEE exports early and let them run while writing.
 5. **Someone publishes the same idea:** re-check the literature on Day 4 (RESEARCH_LOG has the search method).
 
 ## 7. If time runs short, cut in this order
-1. SVM tuning range (SVM is slowest; use a smaller sample).
+1. SVM tuning range (SVM is slowest; tune on a smaller sample).
 2. McNemar test.
-3. U-Net ablation (keep U-Net on the full feature set only).
-4. Change study shrinks to Hunza only.
+3. Change study shrinks to Hunza only.
 
 Never cut: 4 tuned classic models, Exam A vs Exam B, the metrics table, EDA + preprocessing.
 
@@ -139,19 +147,29 @@ Never cut: 4 tuned classic models, Exam A vs Exam B, the metrics table, EDA + pr
 
 | Requirement | Where it is covered | Owner |
 |---|---|---|
-| Problem definition | Paper intro, brief | B |
-| Real dataset + link | HKH-PK-2020 (Zenodo) + Sentinel/DEM in GEE; README links | A |
-| Missing values | Notebook 04 (cloud gaps, radar gaps) | A |
-| Scaling | Notebook 04 (StandardScaler fit on train only) | A |
-| Feature engineering | `features.py`: NDWI, MNDWI, NDVI, slope, hillshade, dB radar | A |
-| EDA | Notebook 04 | A |
-| ≥ 4 ML models | RF, XGBoost, LightGBM, SVM (+ LogReg, Otsu baselines, + U-Net) | A, B |
-| Hyperparameter tuning | Notebooks 05, 06 (Optuna / RandomizedSearchCV, block CV) | A, B |
-| Proper metrics | F1, IoU, precision, recall, transfer gap | B |
-| Comparative analysis | Notebook 07, Results section | B |
+| Problem definition | Paper intro, brief | Ibad |
+| Real dataset + link | HKH-PK-2020 (Zenodo) + Sentinel/DEM in GEE; README links | Ibad |
+| Missing values | Notebook 04 (cloud gaps, radar gaps) | Arsalan |
+| Scaling | Notebook 04/05 (scaler fit on training folds only) | Arsalan |
+| Feature engineering | `features.py`: NDWI, MNDWI, NDVI, slope, hillshade, dB radar | Ibad |
+| EDA | Notebook 04 | Arsalan |
+| ≥ 4 ML models | RF, XGBoost, LightGBM, SVM (+ LogReg and Otsu baselines) | Arsalan |
+| Hyperparameter tuning | Notebook 05 (Optuna / RandomizedSearchCV, block CV) | Arsalan |
+| Proper metrics | F1, IoU, precision, recall, transfer gap | Arsalan |
+| Comparative analysis | Notebook 07, Results section | Arsalan |
 | Research paper, IEEE citations | `paper/` | both |
 | Code | this repo | both |
 | Slides | `slides/` | both |
 | Bonus: GEE + ML, climate/water/remote sensing, novelty | Whole project; novelty = cross-range test | both |
 
-**Still unknown (ask the instructor):** exact deadline date and time, paper template and page limit, presentation length, how to submit, and whether the topic is approved.
+**Still unknown (ask the instructor):** exact deadline date and time, paper template and page limit, presentation length, how to submit.
+
+---
+
+## 9. Later: deep-learning extension (U-Net), only after sections 5–8 are done
+
+Not required by the course; it makes the paper stronger. When we start it:
+- Export 256×256 tiles for Hunza + Gilgit too (same notebook 03, same format).
+- Train a U-Net with a pretrained ResNet-18 encoder on Colab's free GPU; flips/rotations, early stopping.
+- Same exams (A and B), same prediction format, scored by the same notebook 07, so it slots straight into the comparison table.
+- Add `unet` to `MODELS` in `config.py` (it is waiting in `MODELS_LATER`).

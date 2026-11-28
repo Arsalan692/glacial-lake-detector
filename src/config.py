@@ -35,7 +35,7 @@ SEASON = ("08-01", "10-31")   # month-day window used for every year
 SCALE_M = 10
 CRS = "EPSG:32643"            # UTM 43N, one projection for all areas
 CLOUD_PROB_MAX = 40           # s2cloudless probability threshold
-TILE_SIZE = 256               # U-Net tile size in pixels
+TILE_SIZE = 256               # test-tile size in pixels (also used by the U-Net later)
 
 S2_COLLECTION = "COPERNICUS/S2_SR_HARMONIZED"
 S2_CLOUD_COLLECTION = "COPERNICUS/S2_CLOUD_PROBABILITY"
@@ -69,6 +69,7 @@ N_PIXELS = 30000              # pixel table size, half lake / half not lake
 # Prediction format shared by every model (PLAN.md section 3.4)
 # outputs/predictions/<model>/<area>/<tile_id>.tif
 # ---------------------------------------------------------------------------
-MODELS = ["logreg", "otsu", "rf", "xgb", "lgbm", "svm", "unet"]
+MODELS = ["logreg", "otsu", "rf", "xgb", "lgbm", "svm"]
+MODELS_LATER = ["unet"]       # deep-learning extension, only after the core work (PLAN.md section 9)
 PRED_DIR = "outputs/predictions"
 LAKE_SIZE_BINS_M2 = [0, 5400, 20000, 100000, float("inf")]  # tiny, small, medium, large
