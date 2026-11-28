@@ -96,6 +96,7 @@ Dates: Aug 1 – Oct 31 2020 (labels are from Sep 2020).
 - Final model of each type = best settings, retrained on all of Hunza + Gilgit.
 
 ### 3.5 Data on Google Drive (never on GitHub)
+The folder lives in Ibad's Gmail Drive and is shared as Editor with the team. Each person adds a shortcut to it in **My Drive** (right-click → Organize → Add shortcut), so in Colab it is always at `config.DRIVE_ROOT` = `/content/drive/MyDrive/glacial-lake-data`. **All code builds data paths from `config.DRIVE_ROOT`** (`LABELS_DIR`, `CSV_DIR`, `TILES_DIR`, `MODELS_DIR`, `STATS_DIR`, `PRED_DIR`); never type a Drive path by hand.
 ```
 glacial-lake-data/
   labels/                  HKH-PK-2020 zip (as downloaded)
@@ -124,7 +125,9 @@ Columns: `area, block_id, fold, x, y, <14 features>, label, sample_type`
 `predictions/<model>/<area>/<tile_id>.tif`: same grid as the tile, 1 band `uint8`, 1 = lake, 0 = not lake, 255 = no data.
 Models: `logreg otsu rf xgb lgbm svm unet`.
 
-**Decision threshold (important):** the ML models learn from a 50/50 pixel sample, but real tiles are ~95 % not-lake, so a 0.5 cut-off would call too many pixels "lake". Each model's threshold is therefore chosen to give the best F1 on **Hunza + Gilgit tiles** (training area, realistic mix), never on Shigar or Chitral. The U-Net does the same on its validation fold. Record every threshold in `results/thresholds.csv`.
+**Decision threshold (important):** the ML models learn from a 50/50 pixel sample, but real tiles are ~95 % not-lake, so a 0.5 cut-off would call too many pixels "lake". Each model's threshold is therefore chosen on **out-of-fold predictions** for the Hunza + Gilgit tiles: for each of the 5 block folds, the model trained on the other 4 folds predicts the tiles of the held-out fold. All 5 sets are pooled, and the cut-off with the best F1 wins. This way the threshold is never picked on tiles the model learned from, and never on Shigar or Chitral. The U-Net does exactly the same with its cross-validation models. Record every threshold in `results/thresholds.csv`. *(Agreed with Arsalan, 28 Nov.)*
+
+**Non-glacial water (agreed 28 Nov):** our labels only mark *glacial* lakes, so other water (e.g. Attabad Lake, rivers) is `label = 0` and tagged `sample_type = 4` (river). It stays a hard negative for training, but every score is reported **twice**: with all pixels (strict) and with `sample_type = 4` pixels left out (fair). The paper shows both.
 
 ---
 
@@ -196,14 +199,15 @@ ee.batch.Export.table.toDrive(sample, ...).start()
 
 - **Ablation:** for RF, XGB, LGBM and SVM, rerun CV with the best settings on `optical`, `optical+dem` and `optical+dem+radar` → `results/ml_ablation.csv`.
 - **SHAP:** `shap.TreeExplainer` on XGB and LGBM (and RF on a 2,000-row sample) → bar chart + beeswarm in `figures/`.
+- **Fold models:** in the last CV run with the best settings, save the 5 models (one per held-out fold) → `models/cv/<name>_fold<k>.pkl`. They are needed for the out-of-fold thresholds (5.5).
 - **Final models:** retrain each with its best settings on all Hunza + Gilgit rows → `models/<name>.pkl` (`joblib`). Save CV scores → `results/ml_cv.csv`.
 - **Day 3 midday hand-over:** tell Arsalan that the models and predictions are ready.
 
 ### 5.5 Notebook 06: predict test tiles (Day 3)
 `src/ml_predict.py`: open the tile with `rasterio`, take bands 1–14, reshape to (65,536 × 14), `predict_proba`, apply the model's threshold (section 3.8), write the mask with the tile's profile (`uint8`, nodata 255 where all features are empty).
-1. First predict Hunza + Gilgit tiles and pick each model's threshold (best F1 there) → `results/thresholds.csv`.
-2. Then predict Shigar + Chitral with those thresholds → `predictions/<model>/<area>/`.
-3. SVM predicts slowly on full tiles: run it last, or in a separate Colab session.
+1. **Thresholds (out-of-fold, section 3.8):** keep the 5 fold models from the CV in notebook 05 (`models/cv/<model>_fold<k>.pkl`). Each fold model predicts the Hunza + Gilgit tiles of its held-out fold (`fold` column in `index.csv`). Pool the probabilities, pick the cut-off with the best F1 → `results/thresholds.csv`.
+2. Then the **final** models predict Shigar + Chitral with those thresholds → `predictions/<model>/<area>/`.
+3. Extra time: step 1 means 5 × predictions on the training tiles. Trees are fast; SVM is slow, so run it last, in a separate Colab session, or on a sample of training tiles.
 
 ### 5.6 Notebook 09: lake change (Day 3 evening → Day 4)
 1. Wait for Arsalan's comparison (Day 3 evening): use the model with the best Chitral F1.
@@ -227,8 +231,9 @@ ee.batch.Export.table.toDrive(sample, ...).start()
    ```
    Then save to `tiles/2020/<area>/<tile_id>.tif`. Retry failed tiles. Check each file is 256 × 256.
 4. Write `index.csv` (section 3.7): `fold` from `F.assign_folds(block_id)` for Hunza + Gilgit, −1 otherwise.
-5. **Order:** Shigar + Chitral first (Ibad needs them Day 2 evening), then Hunza + Gilgit.
-6. If an area gives more than ~2,500 tiles, shrink its polygon, or for **training areas only** drop some tiles with no lakes.
+5. **Pilot first (agreed 28 Nov):** export 20 tiles per area, check them by eye, and measure the size of one compressed tile. Count all kept cells per area × tile size = **storage estimate**. Agree the tile budget with Ibad before the full export; if it is too big, shrink the 2 km buffer or the polygons first.
+6. **Order:** Shigar + Chitral first (Ibad needs them Day 2 evening), then Hunza + Gilgit.
+7. If an area gives more than ~2,500 tiles, shrink its polygon, or for **training areas only** drop some tiles with no lakes.
 7. Day 3: same notebook with `with_labels=False` for the old year and 2025 (14 bands) → `tiles/<year>/`.
 
 ### 6.2 `src/dataset.py`
@@ -251,7 +256,7 @@ model = smp.Unet("resnet18", encoder_weights="imagenet", in_channels=14, classes
 - Figure: 6 example tiles (image | truth | U-Net | best tree model), including right and wrong cases.
 
 ### 6.4 `src/metrics.py` + notebook 08: scoring everything (Day 2 skeleton → Day 4)
-- **Pixel scores per model × area:** add up TP, FP, FN over all tiles, then precision, recall, F1, IoU. Ignore nodata pixels.
+- **Pixel scores per model × area:** add up TP, FP, FN over all tiles, then precision, recall, F1, IoU. Ignore nodata pixels. Report each score twice: **strict** (all pixels) and **fair** (river / non-glacial water pixels, `sample_type = 4`, left out). See section 3.8.
 - **Transfer gap:** F1(Shigar) − F1(Chitral) per model. Main table + bar chart.
 - **Lake-level detection:** true lakes = connected components in `label`. A lake counts as found if ≥ 50 % of its pixels are predicted lake. Detection rate per size bin (`config.LAKE_SIZE_BINS_M2`: tiny < 5,400 m², small, medium, large).
 - **False alarms by type:** share of `shadow`, `ice_snow` and `river` pixels wrongly called lake (from the `sample_type` band).
