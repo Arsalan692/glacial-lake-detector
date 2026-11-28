@@ -1,0 +1,21 @@
+# Data stays on the shared Google Drive, never on GitHub
+data/
+*.tif
+*.tiff
+*.zip
+*.shp
+*.dbf
+*.shx
+*.prj
+*.gpkg
+outputs/predictions/
+models/
+*.pt
+*.pth
+*.pkl
+
+# Python / notebooks
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+.env
