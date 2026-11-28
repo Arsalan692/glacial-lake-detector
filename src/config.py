@@ -5,11 +5,18 @@ dates, features and test splits. Change a value only after telling the other
 person (see IMPLEMENTATION_PLAN.md, section 3).
 """
 
+import os
+
 # ---------------------------------------------------------------------------
 # Earth Engine
 # ---------------------------------------------------------------------------
-GEE_PROJECT = None          # TODO (Day 1): your Google Cloud project id
-LABELS_ASSET = None         # TODO (Day 1): GEE asset id of the uploaded HKH-PK-2020 lakes
+# Each person runs Earth Engine under their OWN registered Cloud project.
+# Set it once per Colab session:  os.environ["GEE_PROJECT"] = "glacial-lake-ibad"
+# (Ibad: glacial-lake-ibad · Arsalan: glacial-lake-detector)
+GEE_PROJECT = os.environ.get("GEE_PROJECT")
+
+# HKH-PK-2020 lakes (8,808), uploaded by Arsalan, shared with Ibad (Writer).
+LABELS_ASSET = "projects/glacial-lake-detector/assets/hkh_pk_2020_lakes"
 
 # ---------------------------------------------------------------------------
 # Study areas
@@ -75,9 +82,24 @@ SEED = 42
 N_PIXELS = 30000              # pixel table size, half lake / half not lake
 
 # ---------------------------------------------------------------------------
+# Shared Google Drive folder (IMPLEMENTATION_PLAN.md section 3.5)
+# Owner: k230517@nu.edu.pk, shared as Editor with the team.
+# In Colab: from google.colab import drive; drive.mount("/content/drive")
+# Team members first right-click the shared folder → "Organize → Add shortcut"
+# → My Drive, so it appears at the same path for everyone.
+# All data paths are built from DRIVE_ROOT; override with an env variable if needed.
+# ---------------------------------------------------------------------------
+DRIVE_ROOT = os.environ.get("DRIVE_ROOT", "/content/drive/MyDrive/glacial-lake-data")
+LABELS_DIR = f"{DRIVE_ROOT}/labels"
+CSV_DIR = f"{DRIVE_ROOT}/csv"
+TILES_DIR = f"{DRIVE_ROOT}/tiles"          # tiles/<year>/<area>/<tile_id>.tif
+MODELS_DIR = f"{DRIVE_ROOT}/models"
+STATS_DIR = f"{DRIVE_ROOT}/stats"
+
+# ---------------------------------------------------------------------------
 # Prediction format shared by every model (IMPLEMENTATION_PLAN.md section 3.8)
-# outputs/predictions/<model>/<area>/<tile_id>.tif
+# <PRED_DIR>/<model>/<area>/<tile_id>.tif
 # ---------------------------------------------------------------------------
 MODELS = ["logreg", "otsu", "rf", "xgb", "lgbm", "svm", "unet"]
-PRED_DIR = "outputs/predictions"
+PRED_DIR = f"{DRIVE_ROOT}/predictions"
 LAKE_SIZE_BINS_M2 = [0, 5400, 20000, 100000, float("inf")]  # tiny, small, medium, large
