@@ -2,7 +2,7 @@
 
 Both team members import from here so that every model sees the same areas,
 dates, features and test splits. Change a value only after telling the other
-person (see PLAN.md, section 3).
+person (see IMPLEMENTATION_PLAN.md, section 3).
 """
 
 # ---------------------------------------------------------------------------
@@ -26,7 +26,7 @@ AREAS = {
 # Dates (labels are from September 2020)
 # ---------------------------------------------------------------------------
 TRAIN_START, TRAIN_END = "2020-08-01", "2020-10-31"
-CHANGE_YEARS = (2016, 2025)   # first year may become 2019: see PLAN.md risk 1
+CHANGE_YEARS = (2016, 2025)   # first year may become 2019: decided in notebook 01 (IMPLEMENTATION_PLAN.md 5.1)
 SEASON = ("08-01", "10-31")   # month-day window used for every year
 
 # ---------------------------------------------------------------------------
@@ -35,13 +35,22 @@ SEASON = ("08-01", "10-31")   # month-day window used for every year
 SCALE_M = 10
 CRS = "EPSG:32643"            # UTM 43N, one projection for all areas
 CLOUD_PROB_MAX = 40           # s2cloudless probability threshold
-TILE_SIZE = 256               # test-tile size in pixels (also used by the U-Net later)
+TILE_SIZE = 256               # tile size in pixels (2,560 m at 10 m)
 
 S2_COLLECTION = "COPERNICUS/S2_SR_HARMONIZED"
 S2_CLOUD_COLLECTION = "COPERNICUS/S2_CLOUD_PROBABILITY"
 S1_COLLECTION = "COPERNICUS/S1_GRD"
 DEM_COLLECTION = "COPERNICUS/DEM/GLO30"
 GLACIERS = "GLIMS/current"
+JRC_WATER = "JRC/GSW1_4/GlobalSurfaceWater"   # used only to find river pixels for hard negatives
+S2_MAX_SCENE_CLOUD = 60       # drop whole scenes that are more cloudy than this (%)
+
+# Hard-negative types for the pixel table (IMPLEMENTATION_PLAN.md section 3.6)
+SAMPLE_TYPES = {0: "other", 1: "lake", 2: "shadow", 3: "ice_snow", 4: "river"}
+SHADOW_HILLSHADE_MAX = 60     # hillshade 0-255; below this = deep shadow
+SNOW_MNDWI_MIN = 0.4          # snow/ice is bright in green, dark in SWIR ...
+SNOW_NIR_MIN = 0.15           # ... but, unlike water, bright in near-infrared
+RIVER_OCCURRENCE_MIN = 30     # JRC water occurrence (%) outside labelled lakes
 
 # ---------------------------------------------------------------------------
 # Features and ablation sets (order matters: tiles are stacked in this order)
@@ -60,16 +69,15 @@ FEATURE_SETS = {
 # ---------------------------------------------------------------------------
 # Honest testing: spatial blocks, never random pixels
 # ---------------------------------------------------------------------------
-BLOCK_SIZE_M = 5000
+BLOCK_SIZE_M = 5120           # = 2 x 2 tiles, so every tile sits in exactly one block
 N_FOLDS = 5
 SEED = 42
 N_PIXELS = 30000              # pixel table size, half lake / half not lake
 
 # ---------------------------------------------------------------------------
-# Prediction format shared by every model (PLAN.md section 3.4)
+# Prediction format shared by every model (IMPLEMENTATION_PLAN.md section 3.8)
 # outputs/predictions/<model>/<area>/<tile_id>.tif
 # ---------------------------------------------------------------------------
-MODELS = ["logreg", "otsu", "rf", "xgb", "lgbm", "svm"]
-MODELS_LATER = ["unet"]       # deep-learning extension, only after the core work (PLAN.md section 9)
+MODELS = ["logreg", "otsu", "rf", "xgb", "lgbm", "svm", "unet"]
 PRED_DIR = "outputs/predictions"
 LAKE_SIZE_BINS_M2 = [0, 5400, 20000, 100000, float("inf")]  # tiny, small, medium, large
