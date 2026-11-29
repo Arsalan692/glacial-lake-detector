@@ -70,7 +70,8 @@
   figure img { max-width: 100%; border-radius: 8px; border: 1px solid var(--line); }
   figcaption { font-size: 8.8pt; color: var(--grey); margin-top: 3px; }
   svg { max-width: 100%; height: auto; }
-  .toc li { margin: 3px 0; }
+  .toc { column-count: 2; column-gap: 28px; font-size: 9.6pt; }
+  .toc li { margin: 2px 0; break-inside: avoid; }
   .pill { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 8.6pt; font-weight: 700; }
   .done { background: var(--green-l); color: var(--green); } .next { background: var(--orange-l); color: var(--orange); } .run { background: var(--ice); color: var(--blue); }
   .quote { font-style: italic; border-left: 4px solid var(--purple); padding: 4px 10px; margin: 6px 0; background: var(--purple-l); border-radius: 6px; }
@@ -147,6 +148,7 @@
   <li>The water-index check <span class="pill done">done</span></li>
   <li>Second review and a bug fix <span class="pill done">done</span></li>
   <li>Tile decisions and folds v3 <span class="pill done">done</span></li>
+  <li>Notebook 04: EDA and preprocessing <span class="pill done">done</span></li>
   <li>What comes next <span class="pill next">next</span></li>
   <li>Presentation cheat sheet</li>
  </ol>
@@ -269,7 +271,7 @@
 <!-- ======================= 4. TIMELINE ======================= -->
 <div class="page">
  <div class="sec"><span class="num">4</span><h2>Timeline</h2></div>
- <svg viewBox="0 0 700 300" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI" font-size="11.5">
+ <svg viewBox="0 0 700 225" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI" font-size="11.5">
   <line x1="40" y1="70" x2="670" y2="70" stroke="#12355b" stroke-width="4"/>
   <g>
    <circle cx="60" cy="70" r="13" fill="#2e9a4f"/><text x="60" y="40" text-anchor="middle" font-weight="700" fill="#12355b">24 Nov</text>
@@ -307,6 +309,7 @@
     <li>Notebook 02 run: 32,384 pixels saved</li>
     <li>Folds balanced on in-zone lakes (352–353; one block 523)</li>
     <li>Tiles cost tested: ~20–25 h, fits the free quota</li>
+    <li>EDA done: Chitral's lakes clearly differ, Shigar's don't</li>
     <li>Water-index check; scorer bug fixed</li>
    </ul>
   </div>
@@ -855,6 +858,45 @@
  <div class="box say"><span class="lbl">Say it in the presentation</span>“We only train and grade inside 2 km of glaciers, which covers 89–99 % of the lakes in our main areas, and we balanced our practice folds on exactly those lakes.”</div>
 </div>
 
+
+<!-- ======================= 13f. EDA ======================= -->
+<div class="page">
+ <div class="sec"><span class="num">13f</span><h2>Notebook 04: EDA and preprocessing</h2><span class="date">29 Nov · run ✓</span></div>
+ <div class="box what"><span class="lbl">What</span>Before training, we looked at the 32,384 pixels with charts (<b>EDA</b> = Exploratory Data Analysis) and built the cleaning recipe all models use.</div>
+ <h3 style="margin-top:6px">Lakes look different in different areas</h3>
+ <table class="keep">
+  <tr><th>Area</th><th class="num">Water index</th><th class="num">Radar VV</th><th class="num">Slope</th><th class="num">Height</th></tr>
+  <tr><td>Hunza <span class="chip c-train">train</span></td><td class="num">0.12</td><td class="num">−9.3 dB</td><td class="num">6.7°</td><td class="num">3,836 m</td></tr>
+  <tr><td>East Gilgit <span class="chip c-train">train</span></td><td class="num">0.32</td><td class="num">−19.8 dB</td><td class="num">0.8°</td><td class="num">4,287 m</td></tr>
+  <tr><td>Shigar <span class="chip c-a">Exam A</span></td><td class="num">0.11</td><td class="num">−10.5 dB</td><td class="num">7.7°</td><td class="num">4,083 m</td></tr>
+  <tr><td>Chitral <span class="chip c-b">Exam B</span></td><td class="num" style="font-weight:700">0.63</td><td class="num">−15.1 dB</td><td class="num">6.1°</td><td class="num">4,484 m</td></tr>
+  <tr><td>West Gilgit <span class="chip c-mid">middle</span></td><td class="num">0.20</td><td class="num">−18.8 dB</td><td class="num">1.7°</td><td class="num">4,421 m</td></tr>
+ </table>
+ <h3>How far each area's lakes are from the training lakes</h3>
+ <svg style="max-height:150px" viewBox="0 0 700 190" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI" font-size="12">
+  <text x="0" y="14" fill="#5b6470">average over the 14 clues — 0 = same as the training lakes, 1 = one "training spread" apart</text>
+  <line x1="190" y1="24" x2="190" y2="178" stroke="#12355b"/>
+  <!-- scale: 1.0 -> 400 px -->
+  <text x="0" y="45">Hunza (train)</text><rect x="190" y="32" width="124" height="18" fill="#e0403a"/><text x="320" y="46">0.31</text>
+  <text x="0" y="75">Shigar (Exam A)</text><rect x="190" y="62" width="124" height="18" fill="#2e9a4f"/><text x="320" y="76" font-weight="700">0.31 — like the training lakes</text>
+  <text x="0" y="105">Chitral (Exam B)</text><rect x="190" y="92" width="200" height="18" fill="#7b4fa0"/><text x="396" y="106" font-weight="700">0.50 — clearly different</text>
+  <text x="0" y="135">West Gilgit (middle)</text><rect x="190" y="122" width="296" height="18" fill="#8b5a2b"/><text x="492" y="136">0.74</text>
+  <text x="0" y="165">East Gilgit (train)</text><rect x="190" y="152" width="308" height="18" fill="#f29a2e"/><text x="504" y="166">0.77</text>
+ </svg>
+ <div class="box res"><span class="lbl">What it means</span>
+  <ul>
+   <li><b>Hunza and Shigar lakes look alike</b>: murky, not very dark on radar, on slightly sloping ground — probably many small ponds on debris-covered glaciers (likely, not verified). So Exam A really is the "same kind of lakes" exam.</li>
+   <li><b>Chitral's lakes are clearly different</b>: clear water and the highest — the Hindu Kush exam is harder, as our project expects.</li>
+   <li><b>East and west Gilgit lakes look alike</b>: flat ground and very dark on radar, like classic valley lakes. So the training land mixes two kinds of lakes, which should help the models generalise.</li>
+  </ul>
+ </div>
+ <div class="grid2">
+  <div class="box how"><span class="lbl">Missing values and near-duplicates</span>Only optical clues are ever missing: 0.36 % of Shigar's pixels, 0.02 % of Chitral's, none in training. Near-duplicate clue pairs: B11–B12 (0.99), B2–B3 (0.98), VV–VH (0.94) — fine, but SHAP may favour one "twin".</div>
+  <div class="box how"><span class="lbl">The cleaning recipe</span>One pipeline, learned from the training part only: (1) cut extreme values at the 1st/99th percentile, (2) fill missing values with the median + a "was missing" column, (3) put every clue on the same scale.</div>
+ </div>
+ <div class="box say"><span class="lbl">Say it in the presentation</span>“Before training, we checked the data: Shigar's lakes look like the training lakes, Chitral's look clearly different — clearer water, higher up — which is exactly what makes the Hindu Kush exam harder.”</div>
+</div>
+
 <!-- ======================= 14. NEXT ======================= -->
 <div class="page">
  <div class="sec"><span class="num">14</span><h2>What comes next</h2></div>
@@ -893,6 +935,7 @@
  <div class="quote"><b>Folds.</b> Whole 20 km blocks stay together, balanced on the lakes inside the glacier zone (352–353 per fold; one dense block has 523), so we never tune on one fold.</div>
  <div class="quote"><b>Zone.</b> We train and grade within 2 km of glaciers, covering 99 % of lakes in Hunza and Shigar and 89 % in Chitral.</div>
  <div class="quote"><b>Water index.</b> Lakes look different in different ranges, and no single clue separates lakes from snow and shadow — so the models use all 14.</div>
+ <div class="quote"><b>EDA.</b> Shigar's lakes look like the training lakes; Chitral's are clearly different (clearer water, higher up) — the Hindu Kush exam is harder.</div>
  <div class="quote"><b>Sampling.</b> 32,384 pixels — half lakes, half look-alikes — so the models learn the hard cases; only 0.06 % of values were missing.</div>
  <div class="box why" style="margin-top:14px"><span class="lbl">Likely examiner questions</span>
   <ul>

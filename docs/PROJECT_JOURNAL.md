@@ -376,3 +376,42 @@ Fold 0 is the single Batura/Passu block, which alone has more in-zone lakes than
 **Why:** the folds must be fair in what the models actually see. Balancing on lakes that are never trained on or graded would only look fair.
 
 **Say it in the presentation:** "We only train and grade inside 2 km of glaciers, which covers 89–99 % of the lakes in our main areas, and we balanced our practice folds on exactly those lakes."
+
+---
+
+## 29 Nov: notebook 04, EDA and preprocessing (run on 29 Nov)
+
+**What:** before training any model, we looked at the pixel table with charts (EDA = Exploratory Data Analysis) and built the cleaning recipe all models use (`src/preprocess.py`). Charts are in `glacial-lake-data/figures/04_*.png`, tables in `results/eda_*.csv`.
+
+**How:** ten steps — overview, missing values, lake vs not-lake, the look-alikes, distribution shift by area, correlation, outliers, and the cleaning pipeline.
+
+**Results:**
+
+1. **Missing values are rare:** only the optical clues are ever missing — 0.36 % of Shigar's pixels and 0.02 % of Chitral's (cloudy all season); none in the training areas; radar and height never missing.
+
+2. **Lakes look different in different areas** (typical value of lake pixels):
+
+   | Area | Water index (MNDWI) | Radar VV | Slope | Height |
+   |---|---|---|---|---|
+   | Hunza (train) | 0.12 | −9.3 dB | 6.7° | 3,836 m |
+   | East Gilgit (train) | 0.32 | −19.8 dB | 0.8° | 4,287 m |
+   | Shigar (Exam A) | 0.11 | −10.5 dB | 7.7° | 4,083 m |
+   | Chitral (Exam B) | **0.63** | −15.1 dB | 6.1° | 4,484 m |
+   | West Gilgit (middle) | 0.20 | −18.8 dB | 1.7° | 4,421 m |
+
+   - **Hunza and Shigar lakes look alike:** murky (low water index), not very dark on radar, on slightly sloping ground. These are probably many small ponds on debris-covered glaciers (likely, not verified).
+   - **East and west Gilgit lakes look alike:** flat ground, very dark on radar — like classic lakes dammed in valleys.
+   - **Chitral lakes look like clear water** and are the highest.
+
+3. **How far each area's lakes are from the training lakes** (average over the 14 clues; 0 = same, 1 = one "training spread" apart): Hunza 0.31, **Shigar 0.31**, **Chitral 0.50**, west Gilgit 0.74, east Gilgit 0.77.
+   - Shigar's lakes are as close to the training lakes as Hunza's own — so Exam A really is the "same kind of lakes" exam.
+   - Chitral's lakes are clearly further away — the Hindu Kush exam is harder, as the project expects.
+   - The training area itself mixes two very different kinds of lakes (Hunza-type and Gilgit-type), which should help the models generalise.
+
+4. **Near-duplicate clues:** B11–B12 (0.99), B2–B3 (0.98), B3–B4 (0.97), VV–VH (0.94). Not an error, but in the SHAP charts a model may use one clue and ignore its "twin".
+
+5. **The cleaning recipe** (one pipeline, learned from the training part only): cut extreme values at the 1st/99th percentile → fill missing values with the median plus a "was missing" column → put every clue on the same scale.
+
+**Why it matters:** the EDA shows, before any model, that the test areas really differ from the training land in the way our research question assumes — and that lakes are not "one thing": murky glacier ponds and clear valley lakes look very different from space.
+
+**Say it in the presentation:** "Before training, we checked the data: Shigar's lakes look like the training lakes, Chitral's look clearly different — clearer water, higher up — which is exactly what makes the Hindu Kush exam harder."
