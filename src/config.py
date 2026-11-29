@@ -22,15 +22,17 @@ LABELS_ASSET = "projects/glacial-lake-detector/assets/hkh_pk_2020_lakes"
 # Study areas: whole river (sub-)basins from HydroSHEDS, LOCKED 29 Nov 2026.
 # Each area = the union of the listed basins (WWF/HydroSHEDS/v1/Basins/hybas_<level>).
 # Named valleys, not hand-drawn shapes, so anyone can rebuild them exactly.
-# Lake counts (Gilgit parts counted by lake centre point; the others by overlap,
-# so they can differ by a few lakes on basin divides; notebook 01 recounts all by centre):
-#   hunza        Hunza basin (Karakoram)                         ~1,717 lakes, 13,748 km²
-#   gilgit_east  Ishkoman valley + lower Gilgit, Gahkuch→Gilgit      401 lakes
+# Checked in GEE on 29 Nov from exactly these IDs; each lake counted once, by its centre point.
+#                                                  whole area               after border gap
+#   hunza        Hunza basin (Karakoram)           1,717 lakes, 13,748 km²  (train: no gap)
+#   gilgit_east  Ishkoman + lower Gilgit             401 lakes,  5,377 km²  (train: no gap)
 #                (Karakoram's western margin; not "pure" Karakoram)
-#   shigar       Shigar basin (Karakoram)                        ~1,726 lakes,  7,040 km²
-#   chitral      Chitral basin above Chitral town (Hindu Kush)     ~534 lakes, 13,356 km²
-#   gilgit_west  Ghizer above Gupis: Yasin, Phander, Shandur         546 lakes
-#                (Hindu Raj, borders Chitral; NEVER trained on)
+#   shigar       Shigar basin (Karakoram)          1,726 lakes,  7,040 km²  1,711 lakes, 6,521 km²
+#   chitral      Chitral above Chitral town        532 lakes, 13,356 km²     526 lakes, 13,066 km²
+#                (Hindu Kush)
+#   gilgit_west  Ghizer above Gupis: Yasin,          546 lakes,  7,406 km²    479 lakes, 6,809 km²
+#                Phander, Shandur (Hindu Raj, borders Chitral; NEVER trained on)
+# Training total: 2,118 lakes. Chitral touches gilgit_east at Karambar/Broghil, so it is trimmed too.
 # Test areas lose a BORDER_GAP_M strip next to training areas (features.scoring_region).
 # ---------------------------------------------------------------------------
 AREAS = {

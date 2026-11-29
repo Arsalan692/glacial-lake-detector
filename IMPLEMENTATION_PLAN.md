@@ -77,13 +77,15 @@ Change these only after telling the other person: they keep the comparison fair.
 Areas, dates, 14 features (fixed order), 10 m pixels, projection `EPSG:32643`, tile size 256, block size 20,480 m, border gap 5,120 m, glacier-zone buffer 2 km, seed 42, model names, lake-size bins.
 
 ### 3.2 Study areas (LOCKED 29 Nov; whole river basins from HydroSHEDS)
-| Area (`config` name) | Range | Role | What it is | Lakes |
-|---|---|---|---|---|
-| Hunza (`hunza`) | Karakoram | **train** | Whole Hunza basin | ~1,717 |
-| East Gilgit (`gilgit_east`) | Karakoram's western margin | **train** | Ishkoman valley + lower Gilgit (Gahkuch → Gilgit) | 401 |
-| Shigar (`shigar`) | Karakoram | **Exam A** | Whole Shigar basin | ~1,726 |
-| Chitral (`chitral`) | Hindu Kush | **Exam B** | Chitral basin above Chitral town | ~534 |
-| West Gilgit (`gilgit_west`) | Hindu Raj | **middle test** (optional, run last) | Ghizer above Gupis: Yasin, Phander, Shandur | 546 |
+| Area (`config` name) | Range | Role | What it is | Lakes (area) | Lakes scored after border gap |
+|---|---|---|---|---|---|
+| Hunza (`hunza`) | Karakoram | **train** | Whole Hunza basin | 1,717 (13,748 km²) | — |
+| East Gilgit (`gilgit_east`) | Karakoram's western margin | **train** | Ishkoman valley + lower Gilgit (Gahkuch → Gilgit) | 401 (5,377 km²) | — |
+| Shigar (`shigar`) | Karakoram | **Exam A** | Whole Shigar basin | 1,726 (7,040 km²) | 1,711 (6,521 km²) |
+| Chitral (`chitral`) | Hindu Kush | **Exam B** | Chitral basin above Chitral town | 532 (13,356 km²) | 526 (13,066 km²) |
+| West Gilgit (`gilgit_west`) | Hindu Raj | **middle test** (optional, run last) | Ghizer above Gupis: Yasin, Phander, Shandur | 546 (7,406 km²) | 479 (6,809 km²) |
+
+Training total: **2,118 lakes**. All counts were checked in GEE on 29 Nov from the exact IDs in `config.py`, with each lake counted once by its centre point. Chitral touches east Gilgit at its north-east corner (Karambar/Broghil), so the border gap trims Chitral as well. Arsalan's earlier figure of "~1,050 lakes on the Hindu Kush side" is Chitral (532) + west Gilgit (546).
 
 - Areas are lists of HydroSHEDS basin IDs in `config.AREAS`; `features.get_region(name)` builds them. Each lake belongs to exactly one area (counted by its centre point).
 - **Why west Gilgit is not trained on:** it borders Chitral and belongs to a different range, so training on it would make the Chitral exam easier and the "Karakoram-trained" claim false. As a test it is valuable: if its score ≈ Shigar, the drop is about distance/climate; if ≈ Chitral, it is about the range.
