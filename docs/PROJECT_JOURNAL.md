@@ -349,3 +349,30 @@ That is **2,118 training lakes** in total.
 5. **Journal corrections:** the cost figure, the "100+ photos" wording and two guesses written as facts were corrected.
 
 **Say it in the presentation:** "We had our work reviewed twice by an independent reviewer and fixed what it found: fairer folds, an honest cost figure, and a bug in the scoring code."
+
+---
+
+## 29 Nov: decisions with Arsalan on tiles, and the folds (version 3)
+
+**Arsalan's tile cost test:** 20 real Shigar tiles used 99 EECU-seconds (about 5 seconds of computing per tile), so all tiles ≈ 20–25 hours — well inside his free 150 hours. Making tiles only near glaciers is far cheaper than sampling pixels over whole valleys. **No recipe change and no paid tier needed**, and `pixels_2020.csv` stays valid.
+
+**Decisions (29 Nov):**
+1. **The glacier zone stays 2 km.** It covers 99 % of lakes in Hunza and Shigar, 89 % in Chitral, 80 % in west Gilgit and 59 % in east Gilgit. The paper states these numbers. (5 km would cover more, but would mean redoing the pixel table before Tuesday.)
+2. **Score only inside the zone.** In every tile, pixels outside the zone keep their 14 clues (the U-Net sees the surroundings) but have no answer, so they are neither trained on nor graded — exactly like the pixel table.
+3. **Export order:** training tiles first (needed for the U-Net and for choosing cut-offs), then Shigar and Chitral.
+
+**The folds, version 3:** Arsalan pointed out that the folds were balanced on *all* lakes, but only lakes inside the zone count. We checked each of the 2,118 training lakes in Earth Engine: **1,933 (91 %) are inside the zone**; most of the rest are in a few east Gilgit blocks (one block has 129 lakes, only 18 in the zone). Counted that way, one fold had only 256 usable lakes (−34 %). We rebuilt the folds on **in-zone lakes**:
+
+| Fold | In-zone lakes | Difference from average |
+|---|---|---|
+| 0 | 523 | +35 % |
+| 1 | 352 | −9 % |
+| 2 | 353 | −9 % |
+| 3 | 353 | −9 % |
+| 4 | 352 | −9 % |
+
+Fold 0 is the single Batura/Passu block, which alone has more in-zone lakes than an average fold, and a block cannot be split. Folds 1–4 are within one lake of each other. The notebooks recompute the folds from `src/block_folds.csv` whenever they load the pixel table.
+
+**Why:** the folds must be fair in what the models actually see. Balancing on lakes that are never trained on or graded would only look fair.
+
+**Say it in the presentation:** "We only train and grade inside 2 km of glaciers, which covers 89–99 % of the lakes in our main areas, and we balanced our practice folds on exactly those lakes."

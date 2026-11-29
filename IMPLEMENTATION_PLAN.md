@@ -91,6 +91,7 @@ Training total: **2,118 lakes**. All counts were checked in GEE on 29 Nov from t
 - **Why west Gilgit is not trained on:** it borders Chitral and belongs to a different range, so training on it would make the Chitral exam easier and the "Karakoram-trained" claim false. As a test it is valuable: if its score ≈ Shigar, the drop is about distance/climate; if ≈ Chitral, it is about the range.
 - **Border gap:** test areas lose a 5,120 m strip next to the training areas (`features.scoring_region`), so no test pixel or tile sits right beside training land. Each tile belongs to the area that contains its centre.
 - **Glacier zone:** we only sample pixels and make tiles within 2 km of a GLIMS glacier (`features.glacier_zone`), the same rule in every area. It does not use the lake labels. The paper says "scored within the glacierised zone".
+- **Zone width stays 2 km (agreed 29 Nov).** It keeps `pixels_2020.csv` valid. Share of labelled lakes inside the zone (Arsalan's check): Hunza 99 %, Shigar 99 %, Chitral 89 %, west Gilgit 80 %, east Gilgit 59 % (a 5 km zone would give Chitral 99 %, west Gilgit 98 %, east Gilgit 73 %). **The paper states these coverage numbers.** Lakes outside the zone (e.g. Attabad Lake) are neither trained on nor scored.
 - **Paper wording:** "trained on the Karakoram and its western margin (Ishkoman)"; "the score drops from Shigar to Chitral", not "models fail in the Hindu Kush" (one basin per condition).
 
 ### 3.3 Features (same 14 for every model, this order)
@@ -101,7 +102,7 @@ Dates: Aug 1 – Oct 31 2020 (labels are from Sep 2020). In code: `season_dates(
 ### 3.4 Honest testing
 - Train only on Hunza + east Gilgit. **Never** use Shigar, Chitral or west Gilgit for training, tuning, scaling or picking thresholds.
 - Hyperparameter tuning uses **spatial-block cross-validation** inside the training areas: 20,480 m blocks (= 8×8 tiles), 5 folds, given by `features.assign_folds()`. Big blocks so neighbouring land rarely ends up in different folds. Never random pixels.
-- **Balanced folds (29 Nov, redone after review #2):** all 69 training blocks are listed in `src/block_folds.csv` (frozen), assigned so each fold has about the same **number of labelled lakes** (523 / 399 / 398 / 399 / 399; each lake counted once by its centre). Lakes are clustered (4 blocks hold 62 % of them), so some folds are mostly one block: **never tune on a single fold** and report CV scores per fold. `assign_folds()` reads this table (hash fallback only for blocks outside the training land). **Both tracks must use `assign_folds()`.** `pixels_2020.csv` on Drive already carries these folds.
+- **Balanced folds (29 Nov, version 3):** all 69 training blocks are listed in `src/block_folds.csv` (frozen), balanced on the number of labelled lakes **inside the 2 km glacier zone** (the only lakes we train and score on): 523 / 352 / 353 / 353 / 352 (1,933 of the 2,118 training lakes are in the zone). Fold 0 is one block (Batura/Passu, 523 in-zone lakes, more than the average fold), which cannot be split; folds 1–4 are within 1 lake of each other. **Never tune on a single fold; report CV scores per fold.** `assign_folds()` reads this table. **Both tracks must use `assign_folds()`**, and the notebooks must **re-assign the `fold` column of `pixels_2020.csv` with `F.assign_folds(df.block_id)` when loading it** (the column stored on Drive is from an earlier version).
 - Final model of each type = best settings, retrained on all training areas.
 
 ### 3.5 Data on Google Drive (never on GitHub)
@@ -121,7 +122,7 @@ glacial-lake-data/
 ### 3.6 Pixel CSV (Ibad writes; used for ML training and EDA)
 Columns: `area, block_id, fold, x, y, <14 features>, label, sample_type`
 - `label`: 1 lake, 0 not lake. `sample_type`: 0 other, 1 lake, 2 shadow, 3 ice_snow, 4 river.
-- `fold`: 0–4 for the training areas (Hunza, east Gilgit), −1 for all test areas.
+- `fold`: 0–4 for the training areas (Hunza, east Gilgit), −1 for all test areas. **Always recompute it on load** with `F.assign_folds(df.block_id)` for training rows (the fold table can change before tuning starts; the stored column may be out of date).
 - Empty cells are allowed (cloudy or no radar). They are handled in notebook 04, not deleted in GEE.
 
 ### 3.7 Tiles (Arsalan writes; used by both)
@@ -129,6 +130,9 @@ Columns: `area, block_id, fold, x, y, <14 features>, label, sample_type`
 - Name: `<area>_<col>_<row>.tif`, where col = floor(x / 2560), row = floor(y / 2560).
 - `index.csv`: `tile_id, area, col, row, block_id, fold, n_valid, n_lake`.
 - Which tiles: grid cells whose **centre** lies in the area's `scoring_region` (so each cell belongs to one area, and test areas keep the border gap) and that touch the glacier zone (`glacier_zone`, within 2 km of a GLIMS glacier). The rule does **not** use the lake labels. Test tiles are **never** filtered further, so the lake / not-lake mix stays realistic.
+- **Score only inside the zone (`tiles.SCORE_ONLY_IN_ZONE = True`, agreed 29 Nov):** in every tile, `label` and `sample_type` are empty (NaN) outside the glacier zone, so those pixels are neither used in the U-Net loss nor scored. The 14 features are kept, so the U-Net still sees the surroundings. This matches the pixel table, which was sampled inside the zone only, so ML and DL are trained and scored on the same land.
+- **Cost (Arsalan's test, 29 Nov):** 20 Shigar tiles used 99 EECU-seconds (~5 s per tile), so all tiles ≈ 20–25 EECU-hours, well inside the 150-hour Community quota. No recipe change needed. Check Earth Engine's usage page after the first full area.
+- **Export order (agreed 29 Nov):** training tiles (Hunza, east Gilgit) first — needed for the U-Net and the cut-off sample — then Shigar and Chitral, then west Gilgit if time allows.
 - Storage is not a constraint: the Drive has 5 TB. Still keep the 20-tile pilot to check the tiles by eye.
 
 ### 3.8 Predictions (both write; scoring notebook reads)
