@@ -19,22 +19,70 @@ GEE_PROJECT = os.environ.get("GEE_PROJECT")
 LABELS_ASSET = "projects/glacial-lake-detector/assets/hkh_pk_2020_lakes"
 
 # ---------------------------------------------------------------------------
-# Study areas
-# TODO (Day 1, Ibad): replace None with ee.Geometry polygons or asset ids.
+# Study areas: whole river (sub-)basins from HydroSHEDS, LOCKED 29 Nov 2026.
+# Each area = the union of the listed basins (WWF/HydroSHEDS/v1/Basins/hybas_<level>).
+# Named valleys, not hand-drawn shapes, so anyone can rebuild them exactly.
+# Lake counts (Gilgit parts counted by lake centre point; the others by overlap,
+# so they can differ by a few lakes on basin divides; notebook 01 recounts all by centre):
+#   hunza        Hunza basin (Karakoram)                         ~1,717 lakes, 13,748 km²
+#   gilgit_east  Ishkoman valley + lower Gilgit, Gahkuch→Gilgit      401 lakes
+#                (Karakoram's western margin; not "pure" Karakoram)
+#   shigar       Shigar basin (Karakoram)                        ~1,726 lakes,  7,040 km²
+#   chitral      Chitral basin above Chitral town (Hindu Kush)     ~534 lakes, 13,356 km²
+#   gilgit_west  Ghizer above Gupis: Yasin, Phander, Shandur         546 lakes
+#                (Hindu Raj, borders Chitral; NEVER trained on)
+# Test areas lose a BORDER_GAP_M strip next to training areas (features.scoring_region).
 # ---------------------------------------------------------------------------
 AREAS = {
-    "hunza":   {"range": "karakoram", "role": "train",     "geometry": None},
-    "gilgit":  {"range": "karakoram", "role": "train",     "geometry": None},
-    "shigar":  {"range": "karakoram", "role": "test_same", "geometry": None},  # Exam A, unseen area
-    "chitral": {"range": "hindukush", "role": "test_new",  "geometry": None},  # Exam B
+    "hunza": {
+        "range": "karakoram", "role": "train",
+        "geometry": {"hybas_level": 7, "ids": [
+            4070559840, 4070559940, 4070566890, 4070566900,
+            4070572760, 4070573010, 4070585600]},
+    },
+    "gilgit_east": {
+        "range": "karakoram_margin", "role": "train",
+        "geometry": {"hybas_level": 9, "ids": [
+            4090562130, 4090562500, 4090566070, 4090566450, 4090567300,
+            4090567310, 4090569530, 4090569700, 4090573790, 4090575700,
+            4090575890, 4090578780, 4090578910, 4090579540, 4090579600,
+            4090579610, 4090579750, 4090585040, 4090585230, 4090585590]},
+    },
+    "shigar": {   # Exam A: same range, unseen valley
+        "range": "karakoram", "role": "test_same",
+        "geometry": {"hybas_level": 7, "ids": [4070603660]},
+    },
+    "chitral": {  # Exam B: different range
+        "range": "hindukush", "role": "test_new",
+        "geometry": {"hybas_level": 7, "ids": [
+            4070575240, 4070575490, 4070584490, 4070584590,
+            4070585830, 4070586020, 4070594820]},
+    },
+    "gilgit_west": {  # middle test: next to the training area, but a different range
+        "range": "hindu_raj", "role": "test_mid",
+        "geometry": {"hybas_level": 9, "ids": [
+            4090566060, 4090566250, 4090568200, 4090568210, 4090568640,
+            4090568760, 4090570560, 4090570570, 4090573980, 4090574450,
+            4090574610, 4090575070, 4090575250, 4090575570, 4090575580,
+            4090576270, 4090576420, 4090576520, 4090576680, 4090576690,
+            4090576850, 4090576990, 4090577100, 4090577200, 4090577390,
+            4090577570, 4090577740, 4090579260, 4090579270, 4090580620,
+            4090580790, 4090582520, 4090582530, 4090583070, 4090583250]},
+    },
 }
+TRAIN_AREAS = [k for k, v in AREAS.items() if v["role"] == "train"]
+TEST_AREAS = [k for k, v in AREAS.items() if v["role"] != "train"]
+HYBAS_COLLECTION = "WWF/HydroSHEDS/v1/Basins/hybas_{level}"
+BORDER_GAP_M = 5120           # test pixels/tiles closer than this to a training area are dropped
+ZONE_BUFFER_M = 2000          # we work only within this distance of a GLIMS glacier (same rule everywhere)
 
 # ---------------------------------------------------------------------------
 # Dates (labels are from September 2020)
 # ---------------------------------------------------------------------------
-TRAIN_START, TRAIN_END = "2020-08-01", "2020-10-31"
-CHANGE_YEARS = (2016, 2025)   # first year may become 2019: decided in notebook 01 (IMPLEMENTATION_PLAN.md 5.1)
-SEASON = ("08-01", "10-31")   # month-day window used for every year
+# Earth Engine's filterDate end is EXCLUSIVE, so "11-01" means "up to and including 31 Oct".
+SEASON = ("08-01", "11-01")   # month-day window used for every year: Aug, Sep, Oct
+TRAIN_YEAR = 2020             # use features.season_dates(TRAIN_YEAR)
+CHANGE_YEARS = (2019, 2025)   # Sentinel-2 SR is thin over Pakistan before 2019; notebook 01 confirms (plan 5.1)
 
 # ---------------------------------------------------------------------------
 # Image settings
@@ -58,6 +106,7 @@ SHADOW_HILLSHADE_MAX = 60     # hillshade 0-255; below this = deep shadow
 SNOW_MNDWI_MIN = 0.4          # snow/ice is bright in green, dark in SWIR ...
 SNOW_NIR_MIN = 0.15           # ... but, unlike water, bright in near-infrared
 RIVER_OCCURRENCE_MIN = 30     # JRC water occurrence (%) outside labelled lakes
+LAKE_EDGE_BUFFER_M = 50       # JRC is 30 m: pixels this close to a labelled lake are NOT tagged river
 
 # ---------------------------------------------------------------------------
 # Features and ablation sets (order matters: tiles are stacked in this order)
@@ -76,14 +125,14 @@ FEATURE_SETS = {
 # ---------------------------------------------------------------------------
 # Honest testing: spatial blocks, never random pixels
 # ---------------------------------------------------------------------------
-BLOCK_SIZE_M = 5120           # = 2 x 2 tiles, so every tile sits in exactly one block
+BLOCK_SIZE_M = 20480          # = 8 x 8 tiles; big blocks so neighbouring land rarely sits in different folds
 N_FOLDS = 5
 SEED = 42
 N_PIXELS = 30000              # pixel table size, half lake / half not lake
 
 # ---------------------------------------------------------------------------
 # Shared Google Drive folder (IMPLEMENTATION_PLAN.md section 3.5)
-# Owner: k230517@nu.edu.pk, shared as Editor with the team.
+# Lives in Ibad's Gmail Drive (same account as his Earth Engine), shared as Editor with the team.
 # In Colab: from google.colab import drive; drive.mount("/content/drive")
 # Team members first right-click the shared folder → "Organize → Add shortcut"
 # → My Drive, so it appears at the same path for everyone.
