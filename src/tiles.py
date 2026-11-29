@@ -233,6 +233,7 @@ def read_tile(path):
 # Glacier zone on a coarse local grid (downloaded ONCE per area)
 # ---------------------------------------------------------------------------
 ZONE_SCALE_M = 100          # same scale as features.glacier_zone() works at
+ZONE_ALIGN_M = 12800        # zone-map corners on this grid: a multiple of both 2,560 and 100 m
 
 
 def zone_for_tile(zone, zone_origin, col, row):
@@ -299,10 +300,14 @@ def prepare_area(area, cache_dir=None, verbose=True):
         t0 = time.time()
         ring = full.bounds(maxError=100, proj=ee.Projection(config.CRS)).coordinates().get(0).getInfo()
         xs, ys = [p[0] for p in ring], [p[1] for p in ring]
-        x0 = math.floor(min(xs) / TILE_M) * TILE_M - TILE_M      # one cell of margin
-        y1 = math.ceil(max(ys) / TILE_M) * TILE_M + TILE_M
-        x1 = math.ceil(max(xs) / TILE_M) * TILE_M + TILE_M
-        y0 = math.floor(min(ys) / TILE_M) * TILE_M - TILE_M
+        # Corners on multiples of ZONE_ALIGN_M (12,800 m = lcm of 2,560 and 100), so the
+        # map's 100 m pixels sit exactly on the 100 m grid glacier_zone() is computed on
+        # (and that the pixel table used); a 2,560 m origin shifted it by up to 60 m.
+        a = ZONE_ALIGN_M
+        x0 = math.floor(min(xs) / a) * a - a
+        y1 = math.ceil(max(ys) / a) * a + a
+        x1 = math.ceil(max(xs) / a) * a + a
+        y0 = math.floor(min(ys) / a) * a - a
         w, h = int((x1 - x0) / ZONE_SCALE_M), int((y1 - y0) / ZONE_SCALE_M)
         url = F.glacier_zone(full).toByte().getDownloadURL({
             "crs": config.CRS, "format": "GEO_TIFF", "dimensions": f"{w}x{h}",
