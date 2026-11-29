@@ -149,6 +149,7 @@
   <li>Second review and a bug fix <span class="pill done">done</span></li>
   <li>Tile decisions and folds v3 <span class="pill done">done</span></li>
   <li>Notebook 04: EDA and preprocessing <span class="pill done">done</span></li>
+  <li>Notebook 05: six ML models <span class="pill done">done</span></li>
   <li>What comes next <span class="pill next">next</span></li>
   <li>Presentation cheat sheet</li>
  </ol>
@@ -310,6 +311,7 @@
     <li>Folds balanced on in-zone lakes (352–353; one block 523)</li>
     <li>Tiles cost tested: ~20–25 h, fits the free quota</li>
     <li>EDA done: Chitral's lakes clearly differ, Shigar's don't</li>
+    <li>Models: ~85 % of lakes found in Shigar, ~77 % in Chitral</li>
     <li>Water-index check; scorer bug fixed</li>
    </ul>
   </div>
@@ -897,6 +899,45 @@
  <div class="box say"><span class="lbl">Say it in the presentation</span>“Before training, we checked the data: Shigar's lakes look like the training lakes, Chitral's look clearly different — clearer water, higher up — which is exactly what makes the Hindu Kush exam harder.”</div>
 </div>
 
+
+<!-- ======================= 13g. MODELS ======================= -->
+<div class="page">
+ <div class="sec"><span class="num">13g</span><h2>Notebook 05: training and tuning the ML models</h2><span class="date">29 Nov · run ✓</span></div>
+ <div class="box what"><span class="lbl">What</span>Six models learned "lake or not" from the training pixels (Hunza + east Gilgit). Optuna tuned five of them, each setting scored with block cross-validation. Then a first look at the test areas, a "remove one clue group" test, and SHAP (~35 min on free Colab).</div>
+ <h3>Score on the training land (F1, average of 5 folds)</h3>
+ <svg viewBox="0 0 700 128" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI" font-size="12">
+  <text x="0" y="14" fill="#5b6470">F1: 1 = perfect. The five learned models are within a few points; the single water-index rule is far behind.</text>
+  <text x="0" y="35">SVM</text><rect x="170" y="22" width="378" height="13" fill="#2e6fb0"/><text x="554" y="35">0.902</text>
+  <text x="0" y="52">XGBoost</text><rect x="170" y="39" width="377" height="13" fill="#2e6fb0"/><text x="553" y="52">0.898</text>
+  <text x="0" y="69">Logistic regression</text><rect x="170" y="56" width="376" height="13" fill="#2e6fb0"/><text x="552" y="69">0.897</text>
+  <text x="0" y="86">LightGBM</text><rect x="170" y="73" width="375" height="13" fill="#2e6fb0"/><text x="551" y="86">0.894</text>
+  <text x="0" y="103">Random Forest</text><rect x="170" y="90" width="372" height="13" fill="#2e6fb0"/><text x="548" y="103">0.886</text>
+  <text x="0" y="120">Otsu (old rule)</text><rect x="170" y="107" width="186" height="13" fill="#b3b3b3"/><text x="362" y="120" font-weight="700">0.444 — the old manual way</text>
+ </svg>
+ <h3>First transfer test: share of lake pixels found</h3>
+ <table class="keep">
+  <tr><th>Model</th><th class="num">Shigar <span class="chip c-a">Exam A</span></th><th class="num">West Gilgit <span class="chip c-mid">middle</span></th><th class="num">Chitral <span class="chip c-b">Exam B</span></th></tr>
+  <tr><td>XGBoost</td><td class="num">0.85</td><td class="num">0.97</td><td class="num">0.78</td></tr>
+  <tr><td>LightGBM</td><td class="num">0.84</td><td class="num">0.97</td><td class="num">0.78</td></tr>
+  <tr><td>Random Forest</td><td class="num">0.85</td><td class="num">0.96</td><td class="num">0.77</td></tr>
+  <tr><td>SVM</td><td class="num">0.83</td><td class="num">0.96</td><td class="num">0.77</td></tr>
+  <tr><td>Logistic regression</td><td class="num">0.87</td><td class="num">0.95</td><td class="num">0.77</td></tr>
+  <tr><td>Otsu (old rule)</td><td class="num">0.38</td><td class="num">0.46</td><td class="num">0.71</td></tr>
+ </table>
+ <div class="box res"><span class="lbl">What it means</span>
+  <ul>
+   <li><b>Chitral is harder:</b> every learned model finds 6–10 points fewer lakes there than in Shigar.</li>
+   <li><b>West Gilgit is the easiest</b>: its flat, radar-dark lakes are the kind east Gilgit (training) also has. The <b>type of lake</b> matters more than the mountain range.</li>
+   <li><b>What fools the models:</b> shadows almost never (Otsu: up to 47 %), ice/snow 1–13 % (Otsu: 81–93 %), <b>rivers 17–64 %</b> — that's why we also report a score without rivers.</li>
+  </ul>
+ </div>
+ <div class="grid2">
+  <div class="box how"><span class="lbl">Which clues help</span>Terrain clues help most (Shigar: 0.76 → 0.85 lakes found). Radar adds a little. <b>Removing elevation makes the models better</b> (F1 0.89 → 0.91): height tells the model <i>where</i> it is, not what water looks like.</div>
+  <div class="box how"><span class="lbl">SHAP</span>The models rely most on slope, the visible colours, the water indices and short-wave infrared. Elevation is only ~6–7 % of the decision, and no more for Chitral lakes than for training lakes.</div>
+ </div>
+ <div class="box say"><span class="lbl">Say it in the presentation</span>“Trained in the Karakoram, the models find about 85 % of lake pixels in a new Karakoram valley but about 77 % in the Hindu Kush — and all of them beat the old water-index rule by about 45 F1 points.”</div>
+</div>
+
 <!-- ======================= 14. NEXT ======================= -->
 <div class="page">
  <div class="sec"><span class="num">14</span><h2>What comes next</h2></div>
@@ -935,6 +976,7 @@
  <div class="quote"><b>Folds.</b> Whole 20 km blocks stay together, balanced on the lakes inside the glacier zone (352–353 per fold; one dense block has 523), so we never tune on one fold.</div>
  <div class="quote"><b>Zone.</b> We train and grade within 2 km of glaciers, covering 99 % of lakes in Hunza and Shigar and 89 % in Chitral.</div>
  <div class="quote"><b>Water index.</b> Lakes look different in different ranges, and no single clue separates lakes from snow and shadow — so the models use all 14.</div>
+ <div class="quote"><b>Models.</b> All learned models beat the old water-index rule by ~45 F1 points; they find ~85 % of lake pixels in Shigar but ~77 % in Chitral.</div>
  <div class="quote"><b>EDA.</b> Shigar's lakes look like the training lakes; Chitral's are clearly different (clearer water, higher up) — the Hindu Kush exam is harder.</div>
  <div class="quote"><b>Sampling.</b> 32,384 pixels — half lakes, half look-alikes — so the models learn the hard cases; only 0.06 % of values were missing.</div>
  <div class="box why" style="margin-top:14px"><span class="lbl">Likely examiner questions</span>

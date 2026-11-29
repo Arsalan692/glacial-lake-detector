@@ -415,3 +415,45 @@ Fold 0 is the single Batura/Passu block, which alone has more in-zone lakes than
 **Why it matters:** the EDA shows, before any model, that the test areas really differ from the training land in the way our research question assumes — and that lakes are not "one thing": murky glacier ponds and clear valley lakes look very different from space.
 
 **Say it in the presentation:** "Before training, we checked the data: Shigar's lakes look like the training lakes, Chitral's look clearly different — clearer water, higher up — which is exactly what makes the Hindu Kush exam harder."
+
+---
+
+## 29 Nov: notebook 05, training and tuning the six ML models (run on 29 Nov)
+
+**What:** we trained six models on the training pixels (Hunza + east Gilgit), tuned five of them, and took a first look at how they do in the test areas. All numbers are in `results/ml_results_summary.txt`; models are saved on Drive (`models/`).
+
+**How:** Optuna tried 5–25 settings per model; each setting was scored with block cross-validation (train on 4 folds of whole 20 km blocks, test on the 5th). Then we checked the test areas' sampled pixels, removed clue groups one at a time, and used SHAP to see which clues each model relies on. Took about 35 minutes on free Colab (CPU).
+
+**Results:**
+
+1. **Ranking on the training land (F1, average of 5 folds):** SVM 0.902, XGBoost 0.898, logistic regression 0.897, LightGBM 0.894, Random Forest 0.886 — all within a few points of each other (fold-to-fold spread is ±0.04–0.06). The old manual method (Otsu water-index cut-off) only gets **0.444**. So learning from many clues beats a single water-index rule by a wide margin.
+
+2. **First transfer test — share of lake pixels found (recall):**
+
+   | Model | Shigar (Exam A) | West Gilgit (middle) | Chitral (Exam B) |
+   |---|---|---|---|
+   | XGBoost | 0.85 | 0.97 | 0.78 |
+   | LightGBM | 0.84 | 0.97 | 0.78 |
+   | Random Forest | 0.85 | 0.96 | 0.77 |
+   | SVM | 0.83 | 0.96 | 0.77 |
+   | Logistic regression | 0.87 | 0.95 | 0.77 |
+   | Otsu | 0.38 | 0.46 | 0.71 |
+
+   - Every ML model finds **fewer Chitral lakes than Shigar lakes: a drop of 6–10 points**. The Hindu Kush is harder, as expected, but the drop is moderate.
+   - **West Gilgit is the easiest**, even though its lakes were "far" from the training lakes on average in the EDA. Its lakes are the flat, radar-dark kind that east Gilgit (training) also has. So what matters is whether the model has seen *that kind of lake*, not which mountain range it is in.
+
+3. **What fools the models (share of each look-alike wrongly called lake):**
+   - **Shadows: almost never** (0–0.5 %). Otsu: 22–47 %.
+   - **Ice and snow: 1–13 %.** Otsu: 81–93 %.
+   - **Rivers: the big problem — 17–64 %.** Rivers are water too, so this is expected; it is why we also report the "fair" score without rivers.
+
+4. **Which clue groups help (ablation, tree models):**
+   - Adding the terrain clues (height, slope, hillshade) to the optical clues helps most: Shigar recall rises from ~0.76 to ~0.85.
+   - Adding radar adds only a little (+0.01 Chitral recall).
+   - **Removing elevation makes the models better** (CV F1 0.89–0.90 → 0.91–0.92, Chitral recall +0.01). So elevation was slightly harmful: it lets the model learn "lakes are at this height here" instead of "this looks like water".
+
+5. **SHAP (what the models rely on):** slope, the visible colours, the water indices and short-wave infrared matter most. Elevation is only ~6–7 % of the decision, and **not more** for Chitral lakes than for training lakes, so the shortcut is small — but removing it still helps.
+
+**Why it matters:** this is the project's first answer: models trained in the Karakoram do still find most Hindu Kush lakes (~77 %), but fewer than in a new Karakoram valley (~85 %). The type of lake matters more than the mountain range. The final, honest numbers (with precision and lake sizes) come from the tiles in notebooks 06 and 08.
+
+**Say it in the presentation:** "All five learned models beat the old water-index rule by about 45 F1 points. Trained in the Karakoram, they find about 85 % of lake pixels in a new Karakoram valley but about 77 % in the Hindu Kush — and leaving height out makes them better, because height only tells the model where it is, not what water looks like."
