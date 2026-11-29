@@ -227,7 +227,7 @@ That is **2,118 training lakes** in total.
 
 ---
 
-## 29 Nov: notebook 02, the pixel table (written, not yet run)
+## 29 Nov: notebook 02, the pixel table (run on 29 Nov)
 
 **What:** `notebooks/02_pixel_sampling.ipynb` makes `glacial-lake-data/csv/pixels_2020.csv`: about **33,000 sample pixels**, one row each. Every row holds the 14 clues, the answer (lake or not), the kind of pixel, its 20 km block, and its cross-validation fold.
 
@@ -253,6 +253,23 @@ That is **2,118 training lakes** in total.
 - **Hard negatives** (shadows, snow, rivers) teach the models the cases that fool simple methods.
 - **Missing values are kept** (cloudy pixels have empty cells), so the EDA can handle them openly, as the course asks.
 
-**Result:** *(after the run)*
+**Result:** `glacial-lake-data/csv/pixels_2020.csv` with **32,384 pixels** (`results/pixel_table_counts.csv`):
+
+| Area | Lake | Shadow | Ice/snow | River | Other | Total |
+|---|---|---|---|---|---|---|
+| Hunza | 7,000 | 1,750 | 1,750 | 700 | 2,800 | 14,000 |
+| East Gilgit | 3,000 | **134** | 750 | 300 | 1,200 | 5,384 |
+| Shigar | 2,500 | 625 | 625 | 250 | 1,000 | 5,000 |
+| Chitral | 2,500 | 625 | 625 | 250 | 1,000 | 5,000 |
+| West Gilgit | 1,500 | 375 | 375 | 150 | 600 | 3,000 |
+
+- Every area got exactly the planned mix, except east Gilgit, which has only 134 deep-shadow pixels inside its glacier zone (we asked for 750). It is the smallest area, so that is a real shortage, not an error.
+- Half of each area is lake (east Gilgit 56 %), as planned.
+- **Missing values are tiny:** only 0.06 % of rows lack the optical clues (pixels cloudy all season); radar and height are never missing.
+- **The folds are uneven:** the training pixels per fold are 2,077 / 3,114 / 8,310 / 3,834 / 2,049. Lakes cluster in a few 20 km blocks, so one fold got 43 % of the pixels. This should be balanced before tuning the models (notebook 05).
+
+**Two lessons learned:**
+1. **Earth Engine quota.** Sampling computed all 14 clues for every 10 m pixel of all five basins (about 46,000 km², each pixel combining 100+ photos). That used up the free tier's monthly computing (150 hours), so Ibad's project is in "restricted mode" until it resets on 1 Dec. The next steps (EDA, models) do not need Earth Engine. Before Arsalan exports tiles, the processing must be made much cheaper (fewer photos per picture, compute only in the glacier zone).
+2. **Scattered files.** The five exports started together and Earth Engine created four folders all called `gee_exports`, scattering the files. We moved them into `glacial-lake-data/csv` by hand and fixed the notebook: each area now exports to its own folder (`gee_exports_<area>`).
 
 **Say it in the presentation:** "We sampled about 33,000 pixels: half lakes, half look-alikes such as shadows, snow and rivers, so the models learn the hard cases, not just the easy ones."

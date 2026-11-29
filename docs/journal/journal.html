@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Glacial Lake Detector — Project Journal</title>
+<style>
+  @page { size: A4; margin: 14mm 14mm 16mm 14mm; }
+  :root {
+    --navy: #12355b; --blue: #2a8fd0; --ice: #e8f4fb; --teal: #138a8a; --teal-l: #e3f5f4;
+    --orange: #e07b1a; --orange-l: #fdf0e3; --green: #2e9a4f; --green-l: #e6f5ea;
+    --purple: #6f45a0; --purple-l: #f1ebf8; --red: #c94040; --red-l: #fbeaea;
+    --grey: #5b6470; --line: #d9e1e8; --hunza: #e0403a; --geast: #f29a2e; --shigar: #2e9a4f;
+    --chitral: #7b4fa0; --gwest: #8b5a2b;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #1d2733; font-size: 10.4pt; line-height: 1.5; margin: 0; }
+  h1, h2, h3 { color: var(--navy); line-height: 1.25; }
+  h2 { font-size: 17pt; margin: 0 0 6px; }
+  h3 { font-size: 12pt; margin: 14px 0 6px; }
+  p { margin: 5px 0 7px; }
+  .page { page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+  .keep { break-inside: avoid; page-break-inside: avoid; }
+  .muted { color: var(--grey); }
+  .small { font-size: 9pt; }
+  b, strong { color: #0f2238; }
+
+  /* cover */
+  .cover { height: 265mm; display: flex; flex-direction: column; justify-content: space-between;
+           background: linear-gradient(160deg, #0d2b4a 0%, #18517f 55%, #2a8fd0 100%); color: white;
+           border-radius: 14px; padding: 26mm 18mm 16mm; }
+  .cover h1 { color: white; font-size: 30pt; margin: 0 0 6px; }
+  .cover .sub { font-size: 14pt; opacity: .92; margin-bottom: 14px; }
+  .cover .tag { display: inline-block; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.35);
+                padding: 4px 12px; border-radius: 20px; margin: 3px 6px 3px 0; font-size: 10pt; }
+  .cover .foot { font-size: 10pt; opacity: .9; }
+
+  /* section header */
+  .sec { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; padding-bottom: 6px; border-bottom: 3px solid var(--blue); }
+  .sec .num { background: var(--navy); color: white; font-weight: 700; border-radius: 8px; padding: 3px 10px; font-size: 12pt; }
+  .sec .date { margin-left: auto; background: var(--ice); color: var(--navy); border-radius: 14px; padding: 2px 10px; font-size: 9pt; font-weight: 600; }
+
+  /* what / how / why */
+  .box { border-radius: 10px; padding: 9px 12px; margin: 8px 0; border-left: 6px solid; }
+  .box .lbl { font-weight: 800; letter-spacing: .5px; font-size: 9pt; text-transform: uppercase; display: block; margin-bottom: 2px; }
+  .what { background: var(--ice); border-color: var(--blue); } .what .lbl { color: var(--blue); }
+  .how  { background: var(--teal-l); border-color: var(--teal); } .how .lbl { color: var(--teal); }
+  .why  { background: var(--orange-l); border-color: var(--orange); } .why .lbl { color: var(--orange); }
+  .res  { background: var(--green-l); border-color: var(--green); } .res .lbl { color: var(--green); }
+  .warn { background: var(--red-l); border-color: var(--red); } .warn .lbl { color: var(--red); }
+  .say  { background: var(--purple-l); border-color: var(--purple); font-style: italic; } .say .lbl { color: var(--purple); font-style: normal; }
+  .box ul, .box ol { margin: 3px 0 3px 18px; padding: 0; }
+  .box li { margin: 2px 0; }
+
+  table { border-collapse: collapse; width: 100%; margin: 6px 0 8px; font-size: 9.6pt; }
+  th { background: var(--navy); color: white; text-align: left; padding: 5px 7px; font-weight: 600; }
+  td { padding: 4px 7px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:nth-child(even) td { background: #f6f9fb; }
+  td.num, th.num { text-align: right; }
+  .chip { display: inline-block; border-radius: 10px; padding: 0 8px; font-size: 8.6pt; font-weight: 700; color: white; }
+  .c-opt { background: #2a8fd0; } .c-dem { background: #8a6d3b; } .c-rad { background: #555f6d; }
+  .c-train { background: var(--hunza); } .c-a { background: var(--shigar); } .c-b { background: var(--chitral); } .c-mid { background: var(--gwest); }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: white; }
+  .card h4 { margin: 0 0 3px; color: var(--navy); font-size: 10.5pt; }
+  .card p { margin: 0; font-size: 9.4pt; }
+  figure { margin: 8px 0; text-align: center; }
+  figure img { max-width: 100%; border-radius: 8px; border: 1px solid var(--line); }
+  figcaption { font-size: 8.8pt; color: var(--grey); margin-top: 3px; }
+  svg { max-width: 100%; height: auto; }
+  .toc li { margin: 3px 0; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 8.6pt; font-weight: 700; }
+  .done { background: var(--green-l); color: var(--green); } .next { background: var(--orange-l); color: var(--orange); } .run { background: var(--ice); color: var(--blue); }
+  .quote { font-style: italic; border-left: 4px solid var(--purple); padding: 4px 10px; margin: 6px 0; background: var(--purple-l); border-radius: 6px; }
+</style>
+</head>
+<body>
+
+<!-- ======================= COVER ======================= -->
+<div class="page">
+ <div class="cover">
+  <div>
+   <div class="tag">Data Science course project · FAST NUCES</div>
+   <h1>Glacial Lake Detector</h1>
+   <div class="sub">Project journal: what we did, how we did it, and why — explained simply</div>
+   <div>
+    <span class="tag">Google Earth Engine</span><span class="tag">Sentinel-1 &amp; Sentinel-2</span>
+    <span class="tag">Machine learning</span><span class="tag">Deep learning (U-Net)</span>
+   </div>
+  </div>
+  <svg viewBox="0 0 600 260" xmlns="http://www.w3.org/2000/svg">
+   <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".08"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs>
+   <rect width="600" height="260" fill="url(#sky)" rx="12"/>
+   <!-- satellite -->
+   <g transform="translate(470,40)">
+    <rect x="-12" y="-8" width="24" height="16" fill="#f4c542" rx="2"/>
+    <rect x="-46" y="-6" width="30" height="12" fill="#7fc4ef"/><rect x="16" y="-6" width="30" height="12" fill="#7fc4ef"/>
+    <line x1="0" y1="8" x2="-120" y2="150" stroke="#f4c542" stroke-width="1.5" stroke-dasharray="5 5"/>
+    <line x1="0" y1="8" x2="-40" y2="160" stroke="#f4c542" stroke-width="1.5" stroke-dasharray="5 5"/>
+   </g>
+   <!-- mountains -->
+   <polygon points="0,250 110,90 200,200 290,60 390,210 470,110 600,250" fill="#0b2440"/>
+   <polygon points="110,90 135,125 120,122 98,128" fill="white"/>
+   <polygon points="290,60 322,108 300,104 270,112 260,100" fill="white"/>
+   <polygon points="470,110 492,140 470,136 452,142" fill="white"/>
+   <!-- glacier tongue + lake -->
+   <path d="M290,104 C300,140 310,165 330,190 L350,190 C330,160 318,130 300,104 Z" fill="#dff1fb"/>
+   <ellipse cx="350" cy="205" rx="45" ry="11" fill="#3fb0f0"/>
+   <path d="M392,206 C400,200 410,214 420,222" stroke="#8a6d3b" stroke-width="7" fill="none" stroke-linecap="round"/>
+   <text x="300" y="245" fill="white" font-size="13" text-anchor="middle" font-family="Segoe UI">glacier → melt-water lake → held back by a loose wall of rock and ice</text>
+  </svg>
+  <div class="foot">
+   <b style="color:white">Team:</b> Ibad Ur Rehman (machine-learning track) · Arsalan (deep-learning track)<br>
+   Journal started 24 Nov 2026 · last updated 29 Nov 2026 · submission target 1 Dec 2026
+  </div>
+ </div>
+</div>
+
+<!-- ======================= HOW TO READ + CONTENTS ======================= -->
+<div class="page">
+ <div class="sec"><span class="num">0</span><h2>How to read this journal</h2></div>
+ <p>This is a diary of the project. Every step has the same coloured boxes, so you can find what you need quickly:</p>
+ <div class="box what"><span class="lbl">What</span>what we did, in one or two lines.</div>
+ <div class="box how"><span class="lbl">How</span>the steps, tools and numbers.</div>
+ <div class="box why"><span class="lbl">Why</span>the reason — the part examiners ask about.</div>
+ <div class="box res"><span class="lbl">Result</span>what came out, with real numbers.</div>
+ <div class="box say"><span class="lbl">Say it in the presentation</span>one sentence you can say out loud.</div>
+
+ <h3>Contents</h3>
+ <ol class="toc">
+  <li>The project in one picture</li>
+  <li>Background: glacial lakes and outburst floods</li>
+  <li>Words you will hear a lot</li>
+  <li>Timeline</li>
+  <li>Choosing the topic <span class="pill done">done</span></li>
+  <li>The two-person plan <span class="pill done">done</span></li>
+  <li>Our tools <span class="pill done">done</span></li>
+  <li>The 14 clues per pixel <span class="pill done">done</span></li>
+  <li>Rules for honest testing <span class="pill done">done</span></li>
+  <li>Choosing the study areas <span class="pill done">done</span></li>
+  <li>The independent review <span class="pill done">done</span></li>
+  <li>Notebook 01: the setup check <span class="pill done">done</span></li>
+  <li>Notebook 02: the pixel table <span class="pill done">done</span></li>
+  <li>What comes next <span class="pill next">next</span></li>
+  <li>Presentation cheat sheet</li>
+ </ol>
+ <div class="box why"><span class="lbl">The big question of the project</span>
+  <b>Do glacial-lake detectors trained in one mountain range (the Karakoram) still work in a different range (the Hindu Kush)?</b>
+  Earlier studies in Pakistan tested their models in the same valley they trained on. A real early-warning tool must work on mountains it has never seen — so that is what we test.
+ </div>
+</div>
+
+<!-- ======================= 1. BIG PICTURE ======================= -->
+<div class="page">
+ <div class="sec"><span class="num">1</span><h2>The project in one picture</h2></div>
+ <svg viewBox="0 0 700 430" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI" font-size="12">
+  <defs><marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#12355b"/></marker></defs>
+  <!-- step 1 -->
+  <rect x="190" y="8" width="320" height="58" rx="10" fill="#12355b"/>
+  <text x="350" y="32" fill="white" text-anchor="middle" font-weight="700" font-size="13">1. Satellite images (2020)</text>
+  <text x="350" y="52" fill="#cfe6f7" text-anchor="middle">Sentinel-2 photos · Sentinel-1 radar · height map</text>
+  <line x1="350" y1="66" x2="350" y2="92" stroke="#12355b" stroke-width="2" marker-end="url(#ar)"/>
+  <!-- step 2 -->
+  <rect x="215" y="94" width="270" height="58" rx="10" fill="#2a8fd0"/>
+  <text x="350" y="118" fill="white" text-anchor="middle" font-weight="700" font-size="13">2. 14 clues for every 10 m pixel</text>
+  <text x="350" y="138" fill="white" text-anchor="middle">+ the answer key: 8,808 hand-drawn lakes</text>
+  <line x1="300" y1="152" x2="175" y2="182" stroke="#12355b" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="400" y1="152" x2="525" y2="182" stroke="#12355b" stroke-width="2" marker-end="url(#ar)"/>
+  <!-- tracks -->
+  <rect x="20" y="184" width="300" height="86" rx="10" fill="#fdf0e3" stroke="#e07b1a" stroke-width="2"/>
+  <text x="170" y="206" fill="#b45f0e" text-anchor="middle" font-weight="700" font-size="13">3a. Machine-learning track (Ibad)</text>
+  <text x="170" y="228" text-anchor="middle">pixel table (~33,000 pixels)</text>
+  <text x="170" y="246" text-anchor="middle">Random Forest · XGBoost · LightGBM · SVM</text>
+  <text x="170" y="263" text-anchor="middle" fill="#5b6470">+ 2 simple baselines</text>
+  <rect x="380" y="184" width="300" height="86" rx="10" fill="#f1ebf8" stroke="#6f45a0" stroke-width="2"/>
+  <text x="530" y="206" fill="#6f45a0" text-anchor="middle" font-weight="700" font-size="13">3b. Deep-learning track (Arsalan)</text>
+  <text x="530" y="228" text-anchor="middle">256 × 256 image tiles</text>
+  <text x="530" y="246" text-anchor="middle">U-Net (reads whole tiles,</text>
+  <text x="530" y="263" text-anchor="middle">sees lake shapes)</text>
+  <line x1="170" y1="270" x2="300" y2="298" stroke="#12355b" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="530" y1="270" x2="400" y2="298" stroke="#12355b" stroke-width="2" marker-end="url(#ar)"/>
+  <!-- exams -->
+  <rect x="150" y="300" width="400" height="56" rx="10" fill="#e6f5ea" stroke="#2e9a4f" stroke-width="2"/>
+  <text x="350" y="322" fill="#1f7a3b" text-anchor="middle" font-weight="700" font-size="13">4. The same exams for all 7 models</text>
+  <text x="350" y="342" text-anchor="middle">Shigar (same range) · west Gilgit (neighbour) · Chitral (new range)</text>
+  <line x1="350" y1="356" x2="350" y2="372" stroke="#12355b" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="60" y="374" width="270" height="48" rx="10" fill="#12355b"/>
+  <text x="195" y="395" fill="white" text-anchor="middle" font-weight="700">5. Transfer gap</text>
+  <text x="195" y="412" fill="#cfe6f7" text-anchor="middle">how much each model's score drops</text>
+  <rect x="370" y="374" width="270" height="48" rx="10" fill="#138a8a"/>
+  <text x="505" y="395" fill="white" text-anchor="middle" font-weight="700">6. Lake change 2019 → 2025</text>
+  <text x="505" y="412" fill="#d8f2f1" text-anchor="middle">best model maps lake growth</text>
+ </svg>
+ <div class="grid2">
+  <div class="box what"><span class="lbl">In one sentence</span>We teach computers to find glacial lakes in satellite images, check whether they still work on mountains they never saw, and then measure how the lakes grew.</div>
+  <div class="box why"><span class="lbl">Why it matters</span>Northern Pakistan has about 8,800 glacial lakes. Some burst (GLOFs). Agencies need one tool that works everywhere — not one valley at a time.</div>
+ </div>
+</div>
+
+<!-- ======================= 2. BACKGROUND ======================= -->
+<div class="page">
+ <div class="sec"><span class="num">2</span><h2>Background: glacial lakes and outburst floods</h2></div>
+ <svg viewBox="0 0 700 250" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI" font-size="12">
+  <!-- panel 1 -->
+  <rect x="5" y="5" width="335" height="240" rx="10" fill="#eef6fb"/>
+  <text x="172" y="26" text-anchor="middle" font-weight="700" fill="#12355b" font-size="13">Normal: the wall holds</text>
+  <polygon points="15,200 15,70 120,120 150,150 150,200" fill="#dff1fb" stroke="#9cc9e4"/>
+  <text x="60" y="110" fill="#2a6f96">glacier</text>
+  <rect x="150" y="150" width="90" height="50" fill="#3fb0f0"/>
+  <text x="195" y="180" text-anchor="middle" fill="white" font-weight="700">lake</text>
+  <polygon points="240,130 270,130 285,200 230,200" fill="#8a6d3b"/>
+  <text x="262" y="122" text-anchor="middle" fill="#6b5226" font-size="11">loose wall</text>
+  <text x="262" y="110" text-anchor="middle" fill="#6b5226" font-size="11">(moraine)</text>
+  <polygon points="285,200 330,215 330,235 15,235 15,200" fill="#a8b8a0"/>
+  <rect x="300" y="196" width="14" height="12" fill="#c94040"/><text x="306" y="228" text-anchor="middle" font-size="10">village</text>
+  <!-- panel 2 -->
+  <rect x="360" y="5" width="335" height="240" rx="10" fill="#fbeaea"/>
+  <text x="527" y="26" text-anchor="middle" font-weight="700" fill="#c94040" font-size="13">GLOF: the wall breaks</text>
+  <polygon points="370,200 370,70 475,120 505,150 505,200" fill="#dff1fb" stroke="#9cc9e4"/>
+  <rect x="505" y="178" width="90" height="22" fill="#3fb0f0"/>
+  <polygon points="595,160 610,160 600,200 585,200" fill="#8a6d3b"/>
+  <polygon points="620,150 640,150 650,200 625,200" fill="#8a6d3b"/>
+  <path d="M598,185 C630,190 650,200 690,212 L690,235 L598,235 Z" fill="#3fb0f0" opacity=".85"/>
+  <path d="M610,178 l20,8 M630,190 l22,8 M650,200 l25,8" stroke="#12355b" stroke-width="2"/>
+  <rect x="660" y="196" width="14" height="12" fill="#c94040"/>
+  <text x="527" y="232" text-anchor="middle" font-size="11" fill="#7a2a2a">the whole lake floods the valley in minutes</text>
+ </svg>
+ <div class="grid3">
+  <div class="card"><h4>Glacial lake</h4><p>When a glacier melts, water pools in front of it, on top of it or beside it. The lake is often held back by loose rock and ice, not solid ground.</p></div>
+  <div class="card"><h4>GLOF</h4><p>Glacial Lake Outburst Flood: the wall breaks and the lake empties at once. In 2022, the Shishper lake outburst destroyed the Hassanabad bridge on the Karakoram Highway.</p></div>
+  <div class="card"><h4>Why map them?</h4><p>Lakes grow as glaciers melt. To protect people, agencies first need to know where every lake is and how fast it grows. Today this is mostly done by hand.</p></div>
+ </div>
+ <div class="box why"><span class="lbl">The gap we fill</span>
+  <ul>
+   <li>Machine-learning lake detectors in Pakistan were trained and tested in <b>one valley</b>, with a random split. That makes scores look better than they are.</li>
+   <li>Nobody has tested whether a detector trained in the <b>Karakoram</b> still works in the <b>Hindu Kush</b>.</li>
+   <li>A free, high-quality answer key appeared in 2025 (HKH-PK-2020, 8,808 lakes), which makes this test possible now.</li>
+  </ul>
+ </div>
+</div>
+
+<!-- ======================= 3. GLOSSARY ======================= -->
+<div class="page">
+ <div class="sec"><span class="num">3</span><h2>Words you will hear a lot</h2></div>
+ <div class="grid2">
+  <div class="card"><h4>Pixel</h4><p>One square of a satellite image. Ours are 10 m × 10 m of ground.</p></div>
+  <div class="card"><h4>Feature / clue</h4><p>A number per pixel that a model learns from: a colour band, a water index, slope, radar.</p></div>
+  <div class="card"><h4>Label / answer key</h4><p>The 8,808 hand-drawn lake outlines (HKH-PK-2020) that tell the model the right answer.</p></div>
+  <div class="card"><h4>Google Earth Engine (GEE)</h4><p>Google's free online platform with decades of satellite images and the computers to process them.</p></div>
+  <div class="card"><h4>Sentinel-2 / Sentinel-1</h4><p>European satellites. Sentinel-2 takes colour + infrared photos (10 m). Sentinel-1 is radar and sees through clouds.</p></div>
+  <div class="card"><h4>DEM</h4><p>Digital Elevation Model: a map of ground height. Gives height, slope and mountain shadows.</p></div>
+  <div class="card"><h4>Water index (NDWI, MNDWI)</h4><p>A small formula on two colour bands that makes water stand out (water reflects green but absorbs infrared).</p></div>
+  <div class="card"><h4>Training area / test area</h4><p>Training: where the models learn (Hunza + east Gilgit). Test ("exam"): land the models never saw (Shigar, Chitral, west Gilgit).</p></div>
+  <div class="card"><h4>Leakage</h4><p>When information from the test area sneaks into training, making scores look better than they really are. We guard against it carefully.</p></div>
+  <div class="card"><h4>Cross-validation &amp; folds</h4><p>Split the training land into 5 parts (folds). Train on 4, check on the 5th, repeat. Used to tune the models honestly.</p></div>
+  <div class="card"><h4>Precision · Recall · F1 · IoU</h4><p>Precision: of what the model called "lake", how much was lake. Recall: of the real lakes, how much it found. F1 balances both. IoU: how well shapes overlap.</p></div>
+  <div class="card"><h4>Transfer gap</h4><p>How much a model's score drops from the "same range" exam to the "new range" exam. Our headline result.</p></div>
+  <div class="card"><h4>Stratified sample</h4><p>Picking a fixed share of each kind of pixel (lake, shadow, snow…) instead of picking at random.</p></div>
+  <div class="card"><h4>U-Net</h4><p>A deep-learning model that reads a whole image tile and draws a mask of every lake in it, using shape and surroundings.</p></div>
+ </div>
+</div>
+
+<!-- ======================= 4. TIMELINE ======================= -->
+<div class="page">
+ <div class="sec"><span class="num">4</span><h2>Timeline</h2></div>
+ <svg viewBox="0 0 700 300" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI" font-size="11.5">
+  <line x1="40" y1="70" x2="670" y2="70" stroke="#12355b" stroke-width="4"/>
+  <g>
+   <circle cx="60" cy="70" r="13" fill="#2e9a4f"/><text x="60" y="40" text-anchor="middle" font-weight="700" fill="#12355b">24 Nov</text>
+   <text x="60" y="100" text-anchor="middle">Topic</text><text x="60" y="116" text-anchor="middle">chosen</text>
+  </g>
+  <g>
+   <circle cx="190" cy="70" r="13" fill="#2e9a4f"/><text x="190" y="40" text-anchor="middle" font-weight="700" fill="#12355b">28 Nov</text>
+   <text x="190" y="100" text-anchor="middle">Plan, tools,</text><text x="190" y="116" text-anchor="middle">features.py</text>
+  </g>
+  <g>
+   <circle cx="330" cy="70" r="13" fill="#2e9a4f"/><text x="330" y="40" text-anchor="middle" font-weight="700" fill="#12355b">29 Nov (today)</text>
+   <text x="330" y="100" text-anchor="middle">Study areas, review,</text><text x="330" y="116" text-anchor="middle">notebooks 01 + 02</text>
+  </g>
+  <g>
+   <circle cx="470" cy="70" r="13" fill="#e07b1a"/><text x="470" y="40" text-anchor="middle" font-weight="700" fill="#12355b">30 Nov</text>
+   <text x="470" y="100" text-anchor="middle">EDA, 6 ML models,</text><text x="470" y="116" text-anchor="middle">tiles + U-Net</text>
+  </g>
+  <g>
+   <circle cx="620" cy="70" r="13" fill="#e07b1a"/><text x="620" y="40" text-anchor="middle" font-weight="700" fill="#12355b">1 Dec</text>
+   <text x="620" y="100" text-anchor="middle">Scores, lake change,</text><text x="620" y="116" text-anchor="middle">paper, slides, submit</text>
+  </g>
+  <rect x="40" y="160" width="14" height="14" fill="#2e9a4f"/><text x="60" y="172">done</text>
+  <rect x="110" y="160" width="14" height="14" fill="#2a8fd0"/><text x="130" y="172">in progress</text>
+  <rect x="215" y="160" width="14" height="14" fill="#e07b1a"/><text x="235" y="172">next</text>
+  <text x="40" y="215" font-weight="700" fill="#12355b" font-size="12.5">2 Dec is kept free as a buffer in case something takes longer.</text>
+ </svg>
+ <div class="grid2">
+  <div class="box res"><span class="lbl">Done so far</span>
+   <ul>
+    <li>Topic chosen and approved by the instructor</li>
+    <li>Two-person plan, shared settings and feature code</li>
+    <li>Earth Engine projects, lake labels, shared Drive</li>
+    <li>Study areas locked and independently reviewed</li>
+    <li>Notebook 01 run: everything lines up</li>
+    <li>Notebook 02 run: 32,384 pixels saved</li>
+   </ul>
+  </div>
+  <div class="box why"><span class="lbl">Still to do</span>
+   <ul>
+    <li>Balance the folds; make Earth Engine cheaper for the tiles</li>
+    <li>EDA, 6 ML models, SHAP (Ibad)</li>
+    <li>Tiles and U-Net (Arsalan)</li>
+    <li>Scoring all 7 models, lake change 2019 → 2025</li>
+    <li>Paper, slides, submission</li>
+   </ul>
+  </div>
+ </div>
+ <div class="box how"><span class="lbl">The course asks for — and where we cover it</span>
+  <table>
+   <tr><th>Requirement</th><th>Where</th></tr>
+   <tr><td>Real dataset</td><td>8,808 hand-drawn lakes + Sentinel-1/2 + height map (sections 7–8)</td></tr>
+   <tr><td>Preprocessing: missing values, scaling, feature engineering</td><td>14 clues (section 8); notebook 04</td></tr>
+   <tr><td>EDA</td><td>notebook 04</td></tr>
+   <tr><td>At least 4 ML models + tuning</td><td>RF, XGBoost, LightGBM, SVM (+ 2 baselines, + U-Net); notebook 05</td></tr>
+   <tr><td>Proper metrics + comparison</td><td>precision, recall, F1, IoU, lake detection, false alarms per km² (section 11)</td></tr>
+   <tr><td>Bonus: Earth Engine + ML with novelty</td><td>the cross-range test (sections 2, 10)</td></tr>
+  </table>
+ </div>
+</div>
+
+<!-- ======================= 5. TOPIC ======================= -->
+<div class="page">
+ <div class="sec"><span class="num">5</span><h2>Choosing the topic</h2><span class="date">24 Nov</span></div>
+ <div class="box what"><span class="lbl">What</span>We picked: <b>“Do glacial-lake classifiers trained in the Karakoram still work in the Hindu Kush?”</b></div>
+ <div class="box how"><span class="lbl">How</span>We searched the research literature in five directions (urban heat, drought, water, glacial lakes, new AI satellite data) and logged everything in <code>docs/RESEARCH_LOG.md</code>. Then we scored the three best ideas from 1 to 5 on six criteria:
+  <table>
+   <tr><th>Criterion</th><th class="num">Urban heat (heatwaves)</th><th class="num">2022 floods</th><th class="num">Glacial lakes</th></tr>
+   <tr><td>Unique in our class</td><td class="num">2</td><td class="num">5</td><td class="num">4</td></tr>
+   <tr><td>Strength of the research gap</td><td class="num">4</td><td class="num">4</td><td class="num">4</td></tr>
+   <tr><td>Data ready and simple</td><td class="num">5</td><td class="num">3</td><td class="num">4</td></tr>
+   <tr><td>Doable for beginners in 8 days</td><td class="num">5</td><td class="num">3</td><td class="num">4</td></tr>
+   <tr><td>Fits the course bonus</td><td class="num">5</td><td class="num">5</td><td class="num">4</td></tr>
+   <tr><td>Real-world story</td><td class="num">4</td><td class="num">5</td><td class="num">4</td></tr>
+   <tr><td><b>Total</b></td><td class="num"><b>25</b></td><td class="num"><b>25</b></td><td class="num"><b>24</b></td></tr>
+  </table>
+ </div>
+ <div class="box why"><span class="lbl">Why glacial lakes, even with 24 points?</span>
+  <ul>
+   <li>6 of the 16 groups in our class already work on urban heat, so that topic would not be unique.</li>
+   <li>The flood idea needed messy data from several sources with mismatched dates.</li>
+   <li>Glacial lakes matter for Pakistan, no other group works on them, and the gap is clear: <b>nobody has tested a detector on a different mountain range</b>.</li>
+  </ul>
+ </div>
+ <div class="box say"><span class="lbl">Say it in the presentation</span>“Existing studies test their lake detectors in the same valley they trained on; we test them on a different mountain range, which is what a real early-warning tool would need.”</div>
+</div>
+
+<!-- ======================= 6. PLAN ======================= -->
+<div class="page">
+ <div class="sec"><span class="num">6</span><h2>The two-person plan</h2><span class="date">28 Nov</span></div>
+ <div class="box what"><span class="lbl">What</span>We wrote <code>IMPLEMENTATION_PLAN.md</code>: who does what, how, in which files, and on which day. The work is split into two tracks that run at the same time.</div>
+ <svg viewBox="0 0 700 300" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI" font-size="11.5">
+  <defs><marker id="ar2" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#c94040"/></marker></defs>
+  <rect x="5" y="10" width="690" height="120" rx="10" fill="#fdf0e3"/>
+  <text x="18" y="32" font-weight="700" fill="#b45f0e" font-size="13">Ibad — machine learning</text>
+  <rect x="18" y="45" width="120" height="70" rx="8" fill="white" stroke="#e07b1a"/><text x="78" y="72" text-anchor="middle">features.py</text><text x="78" y="90" text-anchor="middle" fill="#2e9a4f">✓ done</text>
+  <rect x="150" y="45" width="120" height="70" rx="8" fill="white" stroke="#e07b1a"/><text x="210" y="72" text-anchor="middle">pixel table</text><text x="210" y="90" text-anchor="middle">(notebook 02)</text>
+  <rect x="282" y="45" width="120" height="70" rx="8" fill="white" stroke="#e07b1a"/><text x="342" y="72" text-anchor="middle">EDA + 6 models</text><text x="342" y="90" text-anchor="middle">(04, 05)</text>
+  <rect x="414" y="45" width="120" height="70" rx="8" fill="white" stroke="#e07b1a"/><text x="474" y="72" text-anchor="middle">predict test</text><text x="474" y="90" text-anchor="middle">tiles (06)</text>
+  <rect x="546" y="45" width="135" height="70" rx="8" fill="white" stroke="#e07b1a"/><text x="613" y="72" text-anchor="middle">lake change</text><text x="613" y="90" text-anchor="middle">2019→2025 (09)</text>
+  <rect x="5" y="170" width="690" height="120" rx="10" fill="#f1ebf8"/>
+  <text x="18" y="282" font-weight="700" fill="#6f45a0" font-size="13">Arsalan — deep learning</text>
+  <rect x="150" y="185" width="120" height="70" rx="8" fill="white" stroke="#6f45a0"/><text x="210" y="212" text-anchor="middle">image tiles</text><text x="210" y="230" text-anchor="middle">(03)</text>
+  <rect x="282" y="185" width="120" height="70" rx="8" fill="white" stroke="#6f45a0"/><text x="342" y="212" text-anchor="middle">U-Net</text><text x="342" y="230" text-anchor="middle">(07)</text>
+  <rect x="414" y="185" width="120" height="70" rx="8" fill="white" stroke="#6f45a0"/><text x="474" y="212" text-anchor="middle">score all</text><text x="474" y="230" text-anchor="middle">7 models (08)</text>
+  <!-- handoffs -->
+  <line x1="210" y1="185" x2="440" y2="118" stroke="#c94040" stroke-width="2" marker-end="url(#ar2)"/>
+  <text x="300" y="150" fill="#c94040" font-size="10.5">① test tiles</text>
+  <line x1="500" y1="118" x2="490" y2="183" stroke="#c94040" stroke-width="2" marker-end="url(#ar2)"/>
+  <text x="505" y="155" fill="#c94040" font-size="10.5">② predictions</text>
+  <line x1="534" y1="215" x2="600" y2="118" stroke="#c94040" stroke-width="2" marker-end="url(#ar2)"/>
+  <text x="575" y="170" fill="#c94040" font-size="10.5">③ best model</text>
+ </svg>
+ <div class="box how"><span class="lbl">How we avoid waiting on each other</span>
+  <ul>
+   <li>One shared settings file (<code>src/config.py</code>) and one feature builder (<code>src/features.py</code>): both tracks use exactly the same data.</li>
+   <li>Each person edits only their own files, so Git never has conflicts.</li>
+   <li>The red arrows are the only hand-overs. Writing the paper and slides is shared at the end.</li>
+  </ul>
+ </div>
+ <div class="box why"><span class="lbl">Why</span>With about four days, two people must work in parallel. Sharing settings and data makes the comparison between classic ML and deep learning <b>fair</b>. The course needs at least 4 ML models; the U-Net is our extra.</div>
+ <div class="box say"><span class="lbl">Say it in the presentation</span>“Both model families see exactly the same data and are scored by the same code, so the comparison is fair.”</div>
+</div>
+
+<!-- ======================= 7. TOOLS ======================= -->
+<div class="page">
+ <div class="sec"><span class="num">7</span><h2>Our tools</h2><span class="date">28 Nov</span></div>
+ <svg viewBox="0 0 700 230" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI" font-size="12">
+  <defs><marker id="ar3" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#12355b"/></marker></defs>
+  <rect x="250" y="80" width="200" height="70" rx="12" fill="#12355b"/><text x="350" y="110" fill="white" text-anchor="middle" font-weight="700" font-size="14">Google Colab</text><text x="350" y="130" fill="#cfe6f7" text-anchor="middle">runs our notebooks (free)</text>
+  <rect x="10" y="10" width="200" height="70" rx="12" fill="#2e9a4f"/><text x="110" y="40" fill="white" text-anchor="middle" font-weight="700" font-size="14">Earth Engine</text><text x="110" y="60" fill="white" text-anchor="middle">satellite data + computing</text>
+  <rect x="10" y="150" width="200" height="70" rx="12" fill="#333"/><text x="110" y="180" fill="white" text-anchor="middle" font-weight="700" font-size="14">GitHub</text><text x="110" y="200" fill="#ddd" text-anchor="middle">our code + small results</text>
+  <rect x="490" y="80" width="200" height="70" rx="12" fill="#e07b1a"/><text x="590" y="110" fill="white" text-anchor="middle" font-weight="700" font-size="14">Google Drive</text><text x="590" y="130" fill="white" text-anchor="middle">big data files (5 TB)</text>
+  <line x1="210" y1="55" x2="250" y2="95" stroke="#12355b" stroke-width="2" marker-end="url(#ar3)"/>
+  <line x1="210" y1="180" x2="250" y2="138" stroke="#12355b" stroke-width="2" marker-end="url(#ar3)"/>
+  <line x1="450" y1="115" x2="488" y2="115" stroke="#12355b" stroke-width="2" marker-end="url(#ar3)"/>
+ </svg>
+ <div class="box what"><span class="lbl">What</span>
+  <ul>
+   <li>Each of us has our own free Earth Engine project (Ibad: <code>glacial-lake-ibad</code>, Arsalan: <code>glacial-lake-detector</code>).</li>
+   <li>Arsalan uploaded the 8,808 lake outlines to Earth Engine and shared them.</li>
+   <li>A shared Drive folder <code>glacial-lake-data</code> (Ibad's Gmail, 5 TB) holds the data files.</li>
+  </ul>
+ </div>
+ <div class="box why"><span class="lbl">Why</span>Earth Engine already holds every satellite image we need, for free. Data files (tables, tiles, trained models) are too big for GitHub, and the label licence asks us not to re-publish the labels — so <b>data lives on Drive, code lives on GitHub</b>.</div>
+ <div class="box say"><span class="lbl">Say it in the presentation</span>“All satellite data comes from Google Earth Engine; our code is on GitHub and our data on a shared Drive.”</div>
+</div>
+
+<!-- ======================= 8. 14 CLUES ======================= -->
+<div class="page">
+ <div class="sec"><span class="num">8</span><h2>The 14 clues per pixel</h2><span class="date">28 Nov</span></div>
+ <div class="box what"><span class="lbl">What</span>One function, <code>feature_stack()</code> in <code>src/features.py</code>, gives every 10 m pixel 14 numbers (clues), plus the answer (lake or not).</div>
+ <svg viewBox="0 0 700 170" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI" font-size="11.5">
+  <g>
+   <!-- pixel grid -->
+   <g transform="translate(20,20)">
+    <rect width="130" height="130" fill="#8c7b6b"/>
+    <rect x="40" y="55" width="60" height="35" rx="12" fill="#2f6fa3"/>
+    <rect x="65" y="65" width="13" height="13" fill="none" stroke="#f4c542" stroke-width="3"/>
+    <g stroke="#ffffff" stroke-opacity=".25"><line x1="13" y1="0" x2="13" y2="130"/><line x1="26" y1="0" x2="26" y2="130"/><line x1="39" y1="0" x2="39" y2="130"/><line x1="52" y1="0" x2="52" y2="130"/><line x1="65" y1="0" x2="65" y2="130"/><line x1="78" y1="0" x2="78" y2="130"/><line x1="91" y1="0" x2="91" y2="130"/><line x1="104" y1="0" x2="104" y2="130"/><line x1="117" y1="0" x2="117" y2="130"/>
+     <line y1="13" x1="0" y2="13" x2="130"/><line y1="26" x1="0" y2="26" x2="130"/><line y1="39" x1="0" y2="39" x2="130"/><line y1="52" x1="0" y2="52" x2="130"/><line y1="65" x1="0" y2="65" x2="130"/><line y1="78" x1="0" y2="78" x2="130"/><line y1="91" x1="0" y2="91" x2="130"/><line y1="104" x1="0" y2="104" x2="130"/><line y1="117" x1="0" y2="117" x2="130"/></g>
+   </g>
+   <text x="85" y="166" text-anchor="middle" fill="#5b6470">one 10 m pixel (yellow)</text>
+   <path d="M160,85 L200,85" stroke="#12355b" stroke-width="3"/><polygon points="200,78 212,85 200,92" fill="#12355b"/>
+  </g>
+  <g transform="translate(225,10)">
+   <rect width="140" height="150" rx="8" fill="#e8f4fb"/><text x="70" y="20" text-anchor="middle" font-weight="700" fill="#2a8fd0">Sentinel-2 (9)</text>
+   <text x="10" y="42">B2 B3 B4 B8 B11 B12</text><text x="10" y="62">colours + infrared</text>
+   <text x="10" y="88">NDWI · MNDWI</text><text x="10" y="106">water indices</text>
+   <text x="10" y="130">NDVI</text><text x="10" y="146">plants</text>
+  </g>
+  <g transform="translate(375,10)">
+   <rect width="140" height="150" rx="8" fill="#f3ede2"/><text x="70" y="20" text-anchor="middle" font-weight="700" fill="#8a6d3b">Height map (3)</text>
+   <text x="10" y="45">elevation</text><text x="10" y="75">slope</text><text x="10" y="91">lakes are flat</text><text x="10" y="120">hillshade</text><text x="10" y="136">where shadows fall</text>
+  </g>
+  <g transform="translate(525,10)">
+   <rect width="160" height="150" rx="8" fill="#eceef1"/><text x="80" y="20" text-anchor="middle" font-weight="700" fill="#555f6d">Sentinel-1 radar (2)</text>
+   <text x="10" y="45">VV · VH</text><text x="10" y="70">calm water is</text><text x="10" y="86">very dark</text><text x="10" y="112">sees through</text><text x="10" y="128">clouds</text>
+  </g>
+ </svg>
+ <table class="keep">
+  <tr><th>Clue</th><th>Group</th><th>The question it answers</th></tr>
+  <tr><td>B2, B3, B4, B8, B11, B12</td><td><span class="chip c-opt">optical</span></td><td>What colour is it, including infrared? Water absorbs infrared, so it looks dark there.</td></tr>
+  <tr><td>NDWI, MNDWI</td><td><span class="chip c-opt">optical</span></td><td>How "watery" is it? MNDWI also works for murky water.</td></tr>
+  <tr><td>NDVI</td><td><span class="chip c-opt">optical</span></td><td>Is it green plants? (rules out fields)</td></tr>
+  <tr><td>elevation, slope</td><td><span class="chip c-dem">height</span></td><td>Is the ground flat enough to hold a lake?</td></tr>
+  <tr><td>hillshade</td><td><span class="chip c-dem">height</span></td><td>Is it in a mountain shadow? (shadows look like water)</td></tr>
+  <tr><td>VV, VH</td><td><span class="chip c-rad">radar</span></td><td>Is it dark on radar, like calm water?</td></tr>
+ </table>
+ <div class="box how"><span class="lbl">How</span>Clouds are removed with Google's cloud-probability layer. For each pixel we take the <b>median</b> of all clear photos from August to October 2020 — the same season as the hand-drawn labels — which gives one clean picture.</div>
+ <div class="box why"><span class="lbl">Why</span>Each clue answers one question an expert would ask. <b>Missing values are kept on purpose:</b> a pixel that was cloudy on every date stays empty, and the EDA notebook handles it openly, as the course asks.</div>
+ <div class="box say"><span class="lbl">Say it in the presentation</span>“For every pixel we give the model 14 clues, the same ones an expert uses: how watery, how flat, how shadowed, and how dark on radar.”</div>
+</div>
+
+<!-- ======================= 9. HONEST TESTING ======================= -->
+<div class="page">
+ <div class="sec"><span class="num">9</span><h2>Rules for honest testing</h2><span class="date">28–29 Nov</span></div>
+ <svg viewBox="0 0 700 250" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI" font-size="12">
+  <!-- random split -->
+  <text x="165" y="18" text-anchor="middle" font-weight="700" fill="#c94040" font-size="13">✗ Random pixels (what others did)</text>
+  <g transform="translate(55,30)">
+   <rect width="220" height="176" fill="#f6f9fb" stroke="#d9e1e8"/>
+   <g fill="#2a8fd0">
+    <rect x="0" y="0" width="22" height="22"/><rect x="44" y="0" width="22" height="22"/><rect x="88" y="0" width="22" height="22"/><rect x="154" y="0" width="22" height="22"/><rect x="198" y="0" width="22" height="22"/>
+    <rect x="22" y="22" width="22" height="22"/><rect x="66" y="22" width="22" height="22"/><rect x="132" y="22" width="22" height="22"/><rect x="176" y="22" width="22" height="22"/>
+    <rect x="0" y="44" width="22" height="22"/><rect x="88" y="44" width="22" height="22"/><rect x="110" y="44" width="22" height="22"/><rect x="198" y="44" width="22" height="22"/>
+    <rect x="44" y="66" width="22" height="22"/><rect x="66" y="66" width="22" height="22"/><rect x="154" y="66" width="22" height="22"/>
+    <rect x="0" y="88" width="22" height="22"/><rect x="110" y="88" width="22" height="22"/><rect x="132" y="88" width="22" height="22"/><rect x="198" y="88" width="22" height="22"/>
+    <rect x="22" y="110" width="22" height="22"/><rect x="88" y="110" width="22" height="22"/><rect x="176" y="110" width="22" height="22"/>
+    <rect x="44" y="132" width="22" height="22"/><rect x="66" y="132" width="22" height="22"/><rect x="132" y="132" width="22" height="22"/><rect x="198" y="132" width="22" height="22"/>
+    <rect x="0" y="154" width="22" height="22"/><rect x="110" y="154" width="22" height="22"/><rect x="154" y="154" width="22" height="22"/>
+   </g>
+  </g>
+  <text x="165" y="226" text-anchor="middle" fill="#5b6470">test pixels sit right next to training pixels</text>
+  <text x="165" y="243" text-anchor="middle" fill="#c94040">→ the model has "seen" the answer → score too good</text>
+  <!-- blocks -->
+  <text x="530" y="18" text-anchor="middle" font-weight="700" fill="#2e9a4f" font-size="13">✓ Whole blocks (what we do)</text>
+  <g transform="translate(420,30)">
+   <rect x="0" y="0" width="110" height="88" fill="#cfe6f7"/><rect x="110" y="0" width="110" height="88" fill="#2a8fd0"/>
+   <rect x="0" y="88" width="110" height="88" fill="#f6c99a"/><rect x="110" y="88" width="110" height="88" fill="#cfe6f7"/>
+   <rect width="220" height="176" fill="none" stroke="#12355b" stroke-width="2"/>
+   <line x1="110" y1="0" x2="110" y2="176" stroke="#12355b" stroke-width="2"/><line x1="0" y1="88" x2="220" y2="88" stroke="#12355b" stroke-width="2"/>
+   <text x="55" y="48" text-anchor="middle">fold 1</text><text x="165" y="48" text-anchor="middle" fill="white" font-weight="700">fold 2 = test</text>
+   <text x="55" y="136" text-anchor="middle">fold 3</text><text x="165" y="136" text-anchor="middle">fold 4</text>
+  </g>
+  <text x="530" y="226" text-anchor="middle" fill="#5b6470">each block is 20 km × 20 km and stays together</text>
+  <text x="530" y="243" text-anchor="middle" fill="#2e9a4f">→ the test is on land the model has not seen</text>
+ </svg>
+ <div class="box how"><span class="lbl">Our four rules</span>
+  <ol>
+   <li><b>Never random pixels.</b> Land is split into 20 km blocks; whole blocks go into one fold.</li>
+   <li><b>Test areas are never used for learning or tuning</b> — not for training, tuning, scaling or picking cut-offs.</li>
+   <li><b>The cut-off is chosen honestly.</b> A model gives a probability; we choose "above this = lake" on training tiles the model did not learn from (out-of-fold), using a fixed sample of 120 tiles per fold.</li>
+   <li><b>Two versions of every score.</b> Our labels only mark <i>glacial</i> lakes, so rivers and lakes like Attabad count as "not lake". Every score is reported <b>strict</b> (all pixels) and <b>fair</b> (that other water left out).</li>
+  </ol>
+ </div>
+ <div class="box why"><span class="lbl">Why</span>A random split is like practising on last year's exam paper and then being tested on the same paper. The score looks great but means little. These rules make our numbers trustworthy.</div>
+ <div class="box say"><span class="lbl">Say it in the presentation</span>“We split by whole areas, never by random pixels, so the test really is on land the model has never seen.”</div>
+</div>
+
+<!-- ======================= 10. STUDY AREAS ======================= -->
+<div class="page">
+ <div class="sec"><span class="num">10</span><h2>Choosing the study areas</h2><span class="date">28–29 Nov</span></div>
+ <div class="box what"><span class="lbl">What</span>Five areas, each made of whole river basins from <b>HydroSHEDS</b> (a world map of river catchments).</div>
+ <figure class="keep">
+  <img src="img/basins_overview.jpg" alt="Study basins on a map">
+  <figcaption>First look in Earth Engine (28 Nov): Chitral (purple), the whole Gilgit basin (orange), Hunza (red), Shigar (green); blue dots are labelled lakes. The orange basin was later split in two (next figure).</figcaption>
+ </figure>
+ <figure class="keep">
+  <img src="img/gilgit_split.jpg" alt="Gilgit basin split">
+  <figcaption>The Gilgit basin split along its valleys (29 Nov): <b style="color:#c94040">red</b> = west (Yasin, Phander, Shandur; Hindu Raj, next to Chitral) → test only; <b style="color:#b59b00">yellow</b> (Ishkoman) + <b style="color:#2e9a4f">green</b> (lower Gilgit) = east → training.</figcaption>
+ </figure>
+</div>
+
+<div class="page">
+ <table class="keep">
+  <tr><th>Area</th><th>Role</th><th>Mountain range</th><th class="num">Lakes</th><th class="num">Lakes scored*</th></tr>
+  <tr><td>Hunza</td><td><span class="chip c-train">train</span></td><td>Karakoram</td><td class="num">1,717</td><td class="num">1,717</td></tr>
+  <tr><td>East Gilgit (Ishkoman + lower Gilgit)</td><td><span class="chip c-train">train</span></td><td>Karakoram's western edge</td><td class="num">401</td><td class="num">401</td></tr>
+  <tr><td>Shigar</td><td><span class="chip c-a">Exam A</span></td><td>Karakoram (same range)</td><td class="num">1,726</td><td class="num">1,711</td></tr>
+  <tr><td>West Gilgit (Yasin, Phander, Shandur)</td><td><span class="chip c-mid">middle test</span></td><td>Hindu Raj (neighbour)</td><td class="num">546</td><td class="num">479</td></tr>
+  <tr><td>Chitral</td><td><span class="chip c-b">Exam B</span></td><td>Hindu Kush (new range)</td><td class="num">532</td><td class="num">526</td></tr>
+ </table>
+ <p class="small muted">* after removing the 5 km border gap next to the training areas. Training total: 2,118 lakes.</p>
+ <svg viewBox="0 0 700 170" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI" font-size="12">
+  <defs><marker id="ar4" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#12355b"/></marker></defs>
+  <text x="350" y="18" text-anchor="middle" font-weight="700" fill="#12355b" font-size="13">The exams get harder the further we go from the training land</text>
+  <rect x="10" y="40" width="150" height="70" rx="10" fill="#e0403a"/><text x="85" y="68" fill="white" text-anchor="middle" font-weight="700">TRAIN</text><text x="85" y="88" fill="white" text-anchor="middle">Hunza + east Gilgit</text>
+  <rect x="190" y="40" width="150" height="70" rx="10" fill="#2e9a4f"/><text x="265" y="68" fill="white" text-anchor="middle" font-weight="700">Exam A</text><text x="265" y="88" fill="white" text-anchor="middle">Shigar · same range</text>
+  <rect x="370" y="40" width="150" height="70" rx="10" fill="#8b5a2b"/><text x="445" y="68" fill="white" text-anchor="middle" font-weight="700">Middle test</text><text x="445" y="88" fill="white" text-anchor="middle">west Gilgit · neighbour</text>
+  <rect x="550" y="40" width="140" height="70" rx="10" fill="#7b4fa0"/><text x="620" y="68" fill="white" text-anchor="middle" font-weight="700">Exam B</text><text x="620" y="88" fill="white" text-anchor="middle">Chitral · new range</text>
+  <line x1="10" y1="135" x2="685" y2="135" stroke="#12355b" stroke-width="2.5" marker-end="url(#ar4)"/>
+  <text x="350" y="158" text-anchor="middle" fill="#5b6470">more different from the training land → we expect the score to drop</text>
+ </svg>
+ <div class="box how"><span class="lbl">How</span>
+  <ul>
+   <li>In Earth Engine we found the basin outlines for each valley and counted lakes (each lake once, by its centre point).</li>
+   <li>The map showed the western part of the Gilgit basin is the <b>Hindu Raj</b> range and touches Chitral. So we split Gilgit along its valleys: east for training, west only for testing.</li>
+   <li><b>Border gap:</b> test areas lose a 5 km strip next to training land. <b>Glacier zone:</b> we only work within 2 km of a glacier, the same rule everywhere.</li>
+  </ul>
+ </div>
+ <div class="box why"><span class="lbl">Why</span>
+  <ul>
+   <li><b>Named basins</b> follow real mountain ridges and anyone can rebuild them exactly; hand-drawn shapes could look as if we chose them to get good results.</li>
+   <li>Training on west Gilgit would make the Chitral exam easier and "trained in the Karakoram" untrue.</li>
+   <li>West Gilgit is near the training land like Shigar, but in another range like Chitral. If its score looks like Shigar's, the drop is about distance; if it looks like Chitral's, it is about the mountain range.</li>
+  </ul>
+ </div>
+ <div class="box say"><span class="lbl">Say it in the presentation</span>“We train on Hunza and eastern Gilgit, then test on Shigar (same range), western Gilgit (in between) and Chitral (new range), using whole river basins so the borders are natural and reproducible.”</div>
+</div>
+
+<!-- ======================= 11. REVIEW ======================= -->
+<div class="page">
+ <div class="sec"><span class="num">11</span><h2>The independent review</h2><span class="date">29 Nov</span></div>
+ <div class="box what"><span class="lbl">What</span>Arsalan added an AI "senior data scientist" reviewer to the repo. It checked our plan and code and said <b>“Agree with changes”</b>. We checked each point against the real files, then applied the fixes.</div>
+ <h3>The most important fix: F1 is unfair to areas with few lakes</h3>
+ <svg viewBox="0 0 700 210" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI" font-size="12">
+  <rect x="5" y="5" width="335" height="200" rx="10" fill="#e6f5ea"/>
+  <text x="172" y="28" text-anchor="middle" font-weight="700" fill="#1f7a3b" font-size="13">Area with many lakes</text>
+  <text x="20" y="58">Real lakes: <tspan font-weight="700">100</tspan> → model finds <tspan font-weight="700">80</tspan></text>
+  <text x="20" y="80">False alarms: <tspan font-weight="700">20</tspan></text>
+  <text x="20" y="112">Recall = 80 / 100 = <tspan font-weight="700">80 %</tspan></text>
+  <text x="20" y="134">Precision = 80 / (80+20) = <tspan font-weight="700">80 %</tspan></text>
+  <text x="20" y="166" font-size="15" font-weight="700" fill="#1f7a3b">F1 = 0.80</text>
+  <rect x="360" y="5" width="335" height="200" rx="10" fill="#fbeaea"/>
+  <text x="527" y="28" text-anchor="middle" font-weight="700" fill="#c94040" font-size="13">Area with few lakes (like Chitral)</text>
+  <text x="375" y="58">Real lakes: <tspan font-weight="700">10</tspan> → model finds <tspan font-weight="700">8</tspan></text>
+  <text x="375" y="80">False alarms: <tspan font-weight="700">20</tspan> (same as before)</text>
+  <text x="375" y="112">Recall = 8 / 10 = <tspan font-weight="700">80 %</tspan> (same!)</text>
+  <text x="375" y="134">Precision = 8 / (8+20) = <tspan font-weight="700">29 %</tspan></text>
+  <text x="375" y="166" font-size="15" font-weight="700" fill="#c94040">F1 = 0.42</text>
+  <text x="527" y="192" text-anchor="middle" fill="#5b6470" font-size="11">same model, same skill — lower F1 only because lakes are rare</text>
+ </svg>
+ <div class="box res"><span class="lbl">Our fix</span>Chitral has about 6× fewer lakes per km² than Shigar. So next to F1 we also report scores that do not depend on how many lakes an area has: <b>recall</b>, the <b>lake detection rate by lake size</b>, and <b>false alarms per km²</b>.</div>
+ <h3>The other fixes</h3>
+ <table>
+  <tr><th>Problem found</th><th>Fix</th></tr>
+  <tr><td>Our "river" tag (from a 30 m water map) drew a ring of "river" around every real lake, which would have hidden the models' mistakes at lake edges in the fair score.</td><td>Only water more than 50 m from a labelled lake counts as river.</td></tr>
+  <tr><td>A plain SVM cannot predict millions of pixels on free Colab.</td><td>A fast version of the same idea (Nystroem + linear model).</td></tr>
+  <tr><td>12 U-Net training runs would not fit free Colab in two days.</td><td>Cut to 7 runs (3 tuning, 3 cross-validation, 1 final).</td></tr>
+  <tr><td>Choosing cut-offs on all training tiles is too slow.</td><td>A fixed sample of 120 tiles per fold, the same for all models.</td></tr>
+  <tr><td>Small issues: the date range dropped 31 October; blocky slope; glacier outlines loaded for the whole world; 5 km blocks too small.</td><td>All fixed; blocks are now 20 km.</td></tr>
+ </table>
+ <div class="box say"><span class="lbl">Say it in the presentation</span>“We had our design reviewed independently; the main change was to report lake detection and false alarms per km², because F1 alone is unfair to areas with few lakes.”</div>
+</div>
+
+<!-- ======================= 12. NOTEBOOK 01 ======================= -->
+<div class="page">
+ <div class="sec"><span class="num">12</span><h2>Notebook 01: the setup check</h2><span class="date">29 Nov · run ✓</span></div>
+ <div class="box what"><span class="lbl">What</span>Before training anything, we checked that Earth Engine, our areas, the labels and the images all work and line up. (<code>notebooks/01_setup_check.ipynb</code>, runs in Colab.)</div>
+ <div class="box why"><span class="lbl">Why</span>If the labels and images do not line up, every model afterwards learns the wrong thing. It is cheaper to find out in 20 minutes now.</div>
+ <h3>Result 1 — how many clear satellite photos exist per year (Aug–Oct)</h3>
+ <svg viewBox="0 0 700 290" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI" font-size="11">
+  <!-- axes -->
+  <line x1="60" y1="220" x2="640" y2="220" stroke="#12355b"/><line x1="60" y1="20" x2="60" y2="220" stroke="#12355b"/>
+  <g fill="#5b6470" text-anchor="end"><text x="54" y="224">0</text><text x="54" y="186">50</text><text x="54" y="148">100</text><text x="54" y="110">150</text><text x="54" y="72">200</text><text x="54" y="34">250</text></g>
+  <g stroke="#e3e8ee"><line x1="60" y1="182" x2="640" y2="182"/><line x1="60" y1="144" x2="640" y2="144"/><line x1="60" y1="106" x2="640" y2="106"/><line x1="60" y1="68" x2="640" y2="68"/><line x1="60" y1="30" x2="640" y2="30"/></g>
+  <g fill="#12355b" text-anchor="middle" font-weight="600"><text x="80" y="238">2016</text><text x="188" y="238">2017</text><text x="296" y="238">2018</text><text x="404" y="238">2019</text><text x="512" y="238">2020</text><text x="620" y="238">2025</text></g>
+  <rect x="350" y="22" width="290" height="198" fill="#2e9a4f" opacity=".07"/>
+  <text x="495" y="15" text-anchor="middle" fill="#2e9a4f" font-weight="700">about 10× more photos from 2019</text>
+  <g fill="none" stroke-width="2.5">
+   <polyline stroke="#7b4fa0" points="80,207.1 188,196.4 296,201 404,78.6 512,84 620,37.6"/>
+   <polyline stroke="#e0403a" points="80,211.6 188,209.4 296,205.6 404,106.8 512,115.1 620,71"/>
+   <polyline stroke="#8b5a2b" points="80,212.4 188,210.9 296,209.4 404,127.3 512,128.8 620,104.5"/>
+   <polyline stroke="#2e9a4f" points="80,213.9 188,210.9 296,211.6 404,132.6 512,141 620,106"/>
+   <polyline stroke="#f29a2e" points="80,213.9 188,217.7 296,213.9 404,181.2 512,176.7 620,165.3"/>
+  </g>
+  <g font-weight="600"><text x="645" y="40" fill="#7b4fa0">Chitral</text><text x="645" y="74" fill="#e0403a">Hunza</text><text x="645" y="100" fill="#8b5a2b">W Gilgit</text><text x="645" y="115" fill="#2e9a4f">Shigar</text><text x="645" y="168" fill="#f29a2e">E Gilgit</text></g>
+  <text x="350" y="268" text-anchor="middle" fill="#5b6470">Before 2019: 3–31 photos per area. From 2019: 51–240. (2017 has only 3 in east Gilgit.)</text>
+ </svg>
+ <div class="box res"><span class="lbl">Decision: the change study is 2019 → 2025</span>2016 and 2018 pass our minimum of 5 photos, but only just. A thin year gives a patchy picture with leftover cloud and snow, so "lake growth" against 2025 could partly be caused by the data, not by real change. 2019 → 2025 uses the same good data quality at both ends.</div>
+</div>
+
+<div class="page">
+ <h3>Result 2 — the study areas are exactly as planned</h3>
+ <p>The real code (<code>get_region</code>, <code>scoring_region</code>) built the same areas and lake counts as our hand checks: Hunza 1,717 · east Gilgit 401 · Shigar 1,726 (1,711 scored) · Chitral 532 (526) · west Gilgit 546 (479).</p>
+ <h3>Result 3 — the answer key lines up with the photos</h3>
+ <div class="grid2">
+  <figure class="keep"><img src="img/passu_false_colour.jpg" alt="Passu false colour"><figcaption>Near Passu, false-colour photo (plants show red, the glacier is light blue). The dark lake at the bottom has its hand-drawn outline hugging the water: the labels line up.</figcaption></figure>
+  <div>
+   <h3 style="margin-top:0">Result 4 — do lakes really look different?</h3>
+   <svg viewBox="0 0 330 250" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI" font-size="11">
+    <text x="0" y="14" font-weight="700" fill="#12355b">Slope (degrees)</text>
+    <rect x="70" y="22" width="204" height="16" fill="#8c7b6b"/><text x="0" y="35">not lake</text><text x="280" y="35">34°</text>
+    <rect x="70" y="42" width="46" height="16" fill="#2a8fd0"/><text x="0" y="55">lake</text><text x="122" y="55">8°</text>
+    <text x="0" y="88" font-weight="700" fill="#12355b">Radar darkness (−VV, dB)</text>
+    <rect x="70" y="96" width="124" height="16" fill="#8c7b6b"/><text x="0" y="109">not lake</text><text x="200" y="109">−8.3</text>
+    <rect x="70" y="116" width="168" height="16" fill="#2a8fd0"/><text x="0" y="129">lake</text><text x="244" y="129">−11.2 (darker)</text>
+    <text x="0" y="162" font-weight="700" fill="#12355b">Water index (MNDWI)</text>
+    <line x1="170" y1="168" x2="170" y2="212" stroke="#12355b"/>
+    <rect x="150" y="172" width="20" height="16" fill="#8c7b6b"/><text x="0" y="185">not lake</text><text x="112" y="185">−0.02</text>
+    <rect x="170" y="192" width="60" height="16" fill="#2a8fd0"/><text x="0" y="205">lake</text><text x="236" y="205">0.06</text>
+    <text x="0" y="238" fill="#5b6470">averages inside a box around Passu</text>
+   </svg>
+  </div>
+ </div>
+ <div class="box res"><span class="lbl">What the numbers mean</span>
+  <ul>
+   <li><b>Slope:</b> lakes are almost flat (8°), the land around is steep (34°). Very clear.</li>
+   <li><b>Radar:</b> lakes are darker (calm water reflects the radar away). Clear.</li>
+   <li><b>Water index:</b> only a small difference — snow and ice also score high on it, and many lakes here are murky or partly frozen.</li>
+  </ul>
+  So colour alone is not enough to find these lakes. That is exactly why the models also get <b>slope and radar</b>.
+ </div>
+ <div class="box say"><span class="lbl">Say it in the presentation</span>“Before training anything, we checked that the lake outlines line up with the images and that enough images exist — which is why our change study starts in 2019 — and that lakes really differ from other land: they are flat and dark on radar, while colour alone is less clear.”</div>
+</div>
+
+<!-- ======================= 13. NOTEBOOK 02 ======================= -->
+<div class="page">
+ <div class="sec"><span class="num">13</span><h2>Notebook 02: the pixel table</h2><span class="date">29 Nov · run ✓</span></div>
+ <div class="box what"><span class="lbl">What</span>One table, <code>pixels_2020.csv</code>, with about <b>33,000 sample pixels</b>. Each row = one pixel: its 14 clues, the answer (lake or not), its kind, its block and its fold. The four ML models learn from this table.</div>
+ <h3>Not random: a fixed share of each kind (stratified sample)</h3>
+ <svg viewBox="0 0 700 120" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI" font-size="12">
+  <rect x="10" y="20" width="340" height="44" fill="#2a8fd0"/><text x="180" y="47" fill="white" text-anchor="middle" font-weight="700">Lake 50 %</text>
+  <rect x="350" y="20" width="85" height="44" fill="#333"/><text x="392" y="40" fill="white" text-anchor="middle">Shadow</text><text x="392" y="56" fill="white" text-anchor="middle">12.5 %</text>
+  <rect x="435" y="20" width="85" height="44" fill="#cfe0ea"/><text x="477" y="40" text-anchor="middle">Ice/snow</text><text x="477" y="56" text-anchor="middle">12.5 %</text>
+  <rect x="520" y="20" width="34" height="44" fill="#f4c542"/><text x="537" y="80" text-anchor="middle" font-size="10">River 5 %</text>
+  <rect x="554" y="20" width="136" height="44" fill="#8c7b6b"/><text x="622" y="47" fill="white" text-anchor="middle">Other land 20 %</text>
+  <text x="350" y="108" text-anchor="middle" fill="#5b6470">half lakes, half look-alikes ("hard negatives") that fool simple methods</text>
+ </svg>
+ <h3>Pixels per area</h3>
+ <svg viewBox="0 0 700 150" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI" font-size="12">
+  <g>
+   <text x="0" y="22">Hunza (train)</text><rect x="150" y="10" width="420" height="18" fill="#e0403a"/><text x="576" y="24">14,000</text>
+   <text x="0" y="50">East Gilgit (train)</text><rect x="150" y="38" width="180" height="18" fill="#f29a2e"/><text x="336" y="52">6,000</text>
+   <text x="0" y="78">Shigar (Exam A)</text><rect x="150" y="66" width="150" height="18" fill="#2e9a4f"/><text x="306" y="80">5,000</text>
+   <text x="0" y="106">Chitral (Exam B)</text><rect x="150" y="94" width="150" height="18" fill="#7b4fa0"/><text x="306" y="108">5,000</text>
+   <text x="0" y="134">West Gilgit (middle)</text><rect x="150" y="122" width="90" height="18" fill="#8b5a2b"/><text x="246" y="136">3,000</text>
+  </g>
+ </svg>
+ <div class="box how"><span class="lbl">How</span>
+  <ol>
+   <li>Earth Engine builds the 2020 picture for each area, inside the glacier zone (and outside the border gap for test areas).</li>
+   <li>It picks the planned number of pixels of each kind and saves them as a CSV file — an <b>export</b>, a background job on Google's computers.</li>
+   <li>The notebook joins the five files and gives each training pixel a <b>fold</b> (0–4) from its 20 km block. Test pixels get −1: never used for training.</li>
+  </ol>
+ </div>
+ <div class="box why"><span class="lbl">Why</span>
+  <ul>
+   <li>Lakes are a tiny share of the land. A random sample would be almost all "not lake", and a model could look accurate just by always saying "no lake".</li>
+   <li>Hard negatives (shadows, snow, rivers) teach the models the difficult cases on purpose.</li>
+   <li>Missing values are kept, so the EDA can handle them openly.</li>
+  </ul>
+ </div>
+ <div class="box say"><span class="lbl">Say it in the presentation</span>“We sampled about 33,000 pixels — half lakes, half look-alikes such as shadows, snow and rivers — so the models learn the hard cases, not just the easy ones.”</div>
+</div>
+
+<div class="page">
+ <h3>Result — the pixel table is ready: 32,384 pixels</h3>
+ <table class="keep">
+  <tr><th>Area</th><th class="num">Lake</th><th class="num">Shadow</th><th class="num">Ice/snow</th><th class="num">River</th><th class="num">Other</th><th class="num">Total</th></tr>
+  <tr><td>Hunza <span class="chip c-train">train</span></td><td class="num">7,000</td><td class="num">1,750</td><td class="num">1,750</td><td class="num">700</td><td class="num">2,800</td><td class="num">14,000</td></tr>
+  <tr><td>East Gilgit <span class="chip c-train">train</span></td><td class="num">3,000</td><td class="num" style="color:#c94040;font-weight:700">134</td><td class="num">750</td><td class="num">300</td><td class="num">1,200</td><td class="num">5,384</td></tr>
+  <tr><td>Shigar <span class="chip c-a">Exam A</span></td><td class="num">2,500</td><td class="num">625</td><td class="num">625</td><td class="num">250</td><td class="num">1,000</td><td class="num">5,000</td></tr>
+  <tr><td>Chitral <span class="chip c-b">Exam B</span></td><td class="num">2,500</td><td class="num">625</td><td class="num">625</td><td class="num">250</td><td class="num">1,000</td><td class="num">5,000</td></tr>
+  <tr><td>West Gilgit <span class="chip c-mid">middle</span></td><td class="num">1,500</td><td class="num">375</td><td class="num">375</td><td class="num">150</td><td class="num">600</td><td class="num">3,000</td></tr>
+ </table>
+ <div class="grid2">
+  <div class="box res"><span class="lbl">Good news</span>
+   <ul>
+    <li>Every area got exactly the planned mix — except east Gilgit, which has only <b>134</b> deep-shadow pixels in its glacier zone (we asked for 750). It is the smallest area, so this is a real shortage, not an error.</li>
+    <li>Half of every area is lake, as planned.</li>
+    <li><b>Missing values are tiny:</b> 0.06 % of rows lack the optical clues (cloudy all season). Radar and height are never missing.</li>
+   </ul>
+  </div>
+  <div>
+   <h3 style="margin-top:4px">Training pixels per fold</h3>
+   <svg viewBox="0 0 320 170" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI" font-size="11">
+    <line x1="40" y1="140" x2="310" y2="140" stroke="#12355b"/>
+    <rect x="55" y="115" width="36" height="25" fill="#2a8fd0"/><text x="73" y="110" text-anchor="middle">2,077</text><text x="73" y="155" text-anchor="middle">fold 0</text>
+    <rect x="105" y="102" width="36" height="38" fill="#2a8fd0"/><text x="123" y="97" text-anchor="middle">3,114</text><text x="123" y="155" text-anchor="middle">fold 1</text>
+    <rect x="155" y="40" width="36" height="100" fill="#c94040"/><text x="173" y="35" text-anchor="middle" font-weight="700" fill="#c94040">8,310</text><text x="173" y="155" text-anchor="middle">fold 2</text>
+    <rect x="205" y="94" width="36" height="46" fill="#2a8fd0"/><text x="223" y="89" text-anchor="middle">3,834</text><text x="223" y="155" text-anchor="middle">fold 3</text>
+    <rect x="255" y="115" width="36" height="25" fill="#2a8fd0"/><text x="273" y="110" text-anchor="middle">2,049</text><text x="273" y="155" text-anchor="middle">fold 4</text>
+    <text x="40" y="14" fill="#5b6470">lakes cluster in a few 20 km blocks → fold 2 has 43 %</text>
+   </svg>
+  </div>
+ </div>
+ <div class="box warn"><span class="lbl">To fix before training the models</span>The folds are uneven: one fold holds 43 % of the training pixels. Before tuning (notebook 05), the blocks will be assigned to folds so that each fold gets a similar number of lakes, saved once in a shared table so the image tiles use the same folds.</div>
+ <h3>Two lessons learned</h3>
+ <div class="grid2">
+  <div class="box warn"><span class="lbl">1 · Earth Engine quota</span>Sampling computed all 14 clues for every 10 m pixel of all five basins (~46,000 km², each pixel combining 100+ photos). That used up the free tier's <b>150 hours</b> of monthly computing, so Ibad's project is in <b>restricted mode</b> until it resets on 1 Dec. The next steps (EDA, models) don't need Earth Engine. Before the tiles are exported, the processing must be made much cheaper.</div>
+  <div class="box warn"><span class="lbl">2 · Scattered files</span>The five exports started at the same moment, and Earth Engine created <b>four folders all called "gee_exports"</b>, scattering the files. We moved them into <code>glacial-lake-data/csv</code> and fixed the notebook: each area now exports to its own folder.</div>
+ </div>
+</div>
+
+<!-- ======================= 14. NEXT ======================= -->
+<div class="page">
+ <div class="sec"><span class="num">14</span><h2>What comes next</h2></div>
+ <table>
+  <tr><th>When</th><th>Ibad (machine learning)</th><th>Arsalan (deep learning)</th></tr>
+  <tr><td><b>29 Nov</b></td><td>✓ Notebook 02 done → <code>pixels_2020.csv</code> (32,384 pixels)<br>Balance the folds</td><td>Make Earth Engine cheaper, then the tile pilot (20 per area), then Shigar + Chitral tiles</td></tr>
+  <tr><td><b>30 Nov</b></td><td>Notebook 04: EDA + cleaning (missing values, outliers, scaling)<br>Notebook 05: tune 6 models, feature test, SHAP charts</td><td>Training tiles, U-Net (7 runs)</td></tr>
+  <tr><td><b>30 Nov evening</b></td><td>Notebook 06: predict the test tiles</td><td>Notebook 08: score all 7 models</td></tr>
+  <tr><td><b>1 Dec</b></td><td>Notebook 09: lake change 2019 → 2025 + watch list of fast-growing lakes</td><td>Final tables and figures</td></tr>
+  <tr><td><b>1 Dec evening</b></td><td colspan="2" style="text-align:center"><b>Together:</b> abstract, discussion, conclusion, references, slides, proofread, submit</td></tr>
+ </table>
+ <h3>Hand-overs between us</h3>
+ <div class="grid2">
+  <div class="card"><h4>Arsalan → Ibad</h4><p>Test tiles (Shigar, Chitral) and the cut-off sample tiles; later the scores that say which model is best.</p></div>
+  <div class="card"><h4>Ibad → Arsalan</h4><p>Predictions of the 6 ML models on the test tiles, so all 7 models are scored together.</p></div>
+ </div>
+ <h3>If time runs short, we cut in this order</h3>
+ <ol>
+  <li>West Gilgit middle test</li><li>U-Net feature test</li><li>Confidence intervals</li><li>Shorter SVM tuning</li><li>Lake change for Hunza only</li>
+ </ol>
+ <div class="box warn"><span class="lbl">Never cut</span>4 tuned ML models · the U-Net on both exams · the shared score table with the transfer gap and the lake-density-independent scores · EDA + preprocessing.</div>
+</div>
+
+<!-- ======================= 15. CHEAT SHEET ======================= -->
+<div class="page">
+ <div class="sec"><span class="num">15</span><h2>Presentation cheat sheet</h2></div>
+ <p class="muted">One sentence per step — read top to bottom and you have the story of the project.</p>
+ <div class="quote"><b>Problem.</b> Existing studies test their lake detectors in the same valley they trained on; we test them on a different mountain range, which is what a real early-warning tool would need.</div>
+ <div class="quote"><b>Fairness.</b> Both model families see exactly the same data and are scored by the same code.</div>
+ <div class="quote"><b>Data.</b> All satellite data comes from Google Earth Engine; code is on GitHub and data on a shared Drive.</div>
+ <div class="quote"><b>Features.</b> For every pixel we give the model 14 clues: how watery, how flat, how shadowed, and how dark on radar.</div>
+ <div class="quote"><b>Honest testing.</b> We split by whole areas, never by random pixels, so the test really is on land the model has never seen.</div>
+ <div class="quote"><b>Study areas.</b> We train on Hunza and eastern Gilgit, then test on Shigar (same range), western Gilgit (in between) and Chitral (new range), using whole river basins.</div>
+ <div class="quote"><b>Review.</b> We report lake detection and false alarms per km², because F1 alone is unfair to areas with few lakes.</div>
+ <div class="quote"><b>Checks.</b> The labels line up with the images; data from 2019 is about 10× richer, so the change study is 2019 → 2025; lakes are flat and dark on radar, while colour alone is less clear.</div>
+ <div class="quote"><b>Sampling.</b> 32,384 pixels — half lakes, half look-alikes — so the models learn the hard cases; only 0.06 % of values were missing.</div>
+ <div class="box why" style="margin-top:14px"><span class="lbl">Likely examiner questions</span>
+  <ul>
+   <li><b>Why not random splits?</b> Neighbouring pixels are almost identical, so random splits leak the answer.</li>
+   <li><b>Why not accuracy?</b> Most land is not lake; "always no lake" would score very high and be useless.</li>
+   <li><b>Why basins, not hand-drawn areas?</b> Natural, reproducible borders that we did not choose for good results.</li>
+   <li><b>Why 2019, not 2016?</b> About 10× more clear images, so changes reflect lakes, not data gaps.</li>
+  </ul>
+ </div>
+</div>
+
+</body>
+</html>
