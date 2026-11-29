@@ -12,4 +12,4 @@ Do glacial-lake classifiers trained in the Karakoram still work in the Hindu Kus
 - Sentinel-2 (`COPERNICUS/S2_SR_HARMONIZED`), Sentinel-1 (`COPERNICUS/S1_GRD`), Copernicus DEM (`COPERNICUS/DEM/GLO30`) in Google Earth Engine.
 
 ## Team
-Ibad Ur Rehman, Arsalan
+Ibad Ur Rehman, Arsalan, Muhammad Yousuf
