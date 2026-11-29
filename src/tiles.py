@@ -111,6 +111,17 @@ def assign_folds_for(df):
     return df
 
 
+def cells_with_folds(cells):
+    """Adds block_id and fold to candidate cells (before any tile is downloaded).
+
+    Lets sample_threshold_tiles() draw its sample from ALL candidate cells, so the
+    sample never depends on which tiles happened to download first.
+    """
+    cells = cells.copy()
+    cells["block_id"] = [tile_block_id(c, r) for c, r in zip(cells["col"], cells["row"])]
+    return assign_folds_for(cells)
+
+
 def write_index(rows, index_path):
     """Write/refresh tiles/<year>/index.csv.
 
@@ -200,7 +211,7 @@ def check_tile(arr, col, row, with_labels=True, transform=None):
 
 def write_geotiff(path, arr, col, row, with_labels=True):
     """Write a float32, DEFLATE-compressed GeoTIFF on the cell's grid (atomically)."""
-    import rasterio
+    from rasterio.io import MemoryFile
     from rasterio.transform import Affine
 
     t = cell_transform(col, row)
@@ -213,11 +224,17 @@ def write_geotiff(path, arr, col, row, with_labels=True):
     }
     names = BANDS_17 if with_labels else list(config.ALL_FEATURES)
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    # Built in memory, then written in one go: GDAL's random seeks are slow and
+    # fragile on the Google Drive folder that Colab mounts.
+    with MemoryFile() as mem:
+        with mem.open(**profile) as dst:
+            dst.write(arr.astype(np.float32))
+            for i, name in enumerate(names, start=1):
+                dst.set_band_description(i, name)
+        data = mem.read()
     tmp = path + ".part"
-    with rasterio.open(tmp, "w", **profile) as dst:
-        dst.write(arr.astype(np.float32))
-        for i, name in enumerate(names, start=1):
-            dst.set_band_description(i, name)
+    with open(tmp, "wb") as fh:
+        fh.write(data)
     os.replace(tmp, path)
 
 
@@ -230,58 +247,174 @@ def read_tile(path):
 
 
 # ---------------------------------------------------------------------------
-# Glacier zone on a coarse local grid (downloaded ONCE per area)
+# Do the tiles match Ibad's pixel table?
 # ---------------------------------------------------------------------------
-ZONE_SCALE_M = 100          # same scale as features.glacier_zone() works at
+def tile_values_at(arr, col, row, xs, ys, shift=(0, 0)):
+    """(bands, n) values of a tile at points (x, y) in metres. Points that fall
+    outside the tile (after the shift, in pixels) give NaN."""
+    x_min, _, _, y_max = cell_bounds(col, row)
+    s = config.SCALE_M
+    j = np.floor((np.asarray(xs, float) - x_min) / s).astype(int) + shift[0]
+    i = np.floor((y_max - np.asarray(ys, float)) / s).astype(int) + shift[1]
+    ok = (i >= 0) & (i < TILE_PX) & (j >= 0) & (j < TILE_PX)
+    out = np.full((arr.shape[0], len(j)), np.nan)
+    out[:, ok] = arr[:, i[ok], j[ok]]
+    return out
+
+
+def compare_with_pixel_table(paths, pixels, tol=1e-3):
+    """Compares saved tiles with pixels_2020.csv at the same places.
+
+    Both were computed in Earth Engine from features.py, so every value should be
+    the same. Returns (per-band table, n_points, best_shift). best_shift is the
+    pixel offset at which elevation agrees best: it must be (0, 0); anything else
+    means the two grids are not aligned.
+    """
+    import pandas as pd
+
+    bands = [b for b in BANDS_17 if b in pixels.columns]
+    idx = [BANDS_17.index(b) for b in bands]
+    shifts = [(dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)]
+    got = {sh: [] for sh in shifts}
+    want = []
+    for path in paths:
+        arr, _ = read_tile(path)
+        area, col, row = parse_tile_id(os.path.splitext(os.path.basename(path))[0])
+        x0, y0, x1, y1 = cell_bounds(col, row)
+        p = pixels[(pixels["area"] == area) & (pixels["x"] >= x0) & (pixels["x"] < x1)
+                   & (pixels["y"] > y0) & (pixels["y"] <= y1)]
+        if p.empty:
+            continue
+        want.append(p[bands].to_numpy(float).T)
+        for sh in shifts:
+            got[sh].append(tile_values_at(arr, col, row, p["x"], p["y"], sh)[idx])
+    if not want:
+        return pd.DataFrame(), 0, None
+    want = np.concatenate(want, axis=1)
+    got = {sh: np.concatenate(v, axis=1) for sh, v in got.items()}
+    e = bands.index("elevation")
+    score = {sh: np.nanmedian(np.abs(v[e] - want[e])) for sh, v in got.items()}
+    best = min(shifts, key=lambda sh: (score[sh], sh != (0, 0)))
+
+    rows = []
+    for k, name in enumerate(bands):
+        a, b = got[(0, 0)][k], want[k]
+        both = np.isfinite(a) & np.isfinite(b)
+        d = np.abs(a[both] - b[both])
+        limit = tol * np.maximum(1.0, np.abs(b[both]))
+        rows.append({"band": name, "n_both": int(both.sum()),
+                     "only_one_empty": int((np.isfinite(a) != np.isfinite(b)).sum()),
+                     "share_equal": float((d <= limit).mean()) if both.any() else float("nan"),
+                     "median_diff": float(np.median(d)) if both.any() else float("nan"),
+                     "max_diff": float(d.max()) if both.any() else float("nan")})
+    return pd.DataFrame(rows), want.shape[1], best
+
+
+# ---------------------------------------------------------------------------
+# Glacier zone, computed locally from a glacier map (downloaded ONCE per area)
+# ---------------------------------------------------------------------------
+ZONE_SCALE_M = 100          # features.glacier_zone() draws the glaciers on 100 m pixels
 ZONE_ALIGN_M = 12800        # zone-map corners on this grid: a multiple of both 2,560 and 100 m
 
 
-def zone_for_tile(zone, zone_origin, col, row):
-    """Glacier zone (0/1) for every 10 m pixel of a tile, from the 100 m zone map.
+def zone_for_tile(glacier, origin, col, row):
+    """Glacier zone (0/1) for every 10 m pixel of a tile, from the 100 m glacier map.
 
-    zone: 2-D uint8 array; zone_origin: (x0, y1) = top-left corner in metres.
-    Each tile pixel takes the value of the 100 m zone pixel under its centre.
-    Outside the zone map -> 0.
+    glacier: 2-D uint8 array, 1 = glacier; origin: (x0, y1) = top-left corner in metres.
+    A pixel is in the zone if a glacier pixel lies within ZONE_BUFFER_M (2 km) of it,
+    measured on 10 m pixels. That is what features.glacier_zone() gives when Earth
+    Engine evaluates it at 10 m, i.e. what notebook 02 sampled on: checked 30 Nov, all
+    32,384 pixels of pixels_2020.csv fall inside this zone. (Measuring the circle on
+    100 m pixels, as before, left 247 of them outside.)
+    Land outside the map counts as "no glacier".
     """
-    x0, y1 = zone_origin
-    x_min, _, _, y_max = cell_bounds(col, row)
+    from scipy import ndimage
+
+    x0, y1 = origin
     s = config.SCALE_M
-    xs = x_min + s / 2 + s * np.arange(TILE_PX)            # pixel-centre x
-    ys = y_max - s / 2 - s * np.arange(TILE_PX)            # pixel-centre y (top row first)
-    zj = np.floor((xs - x0) / ZONE_SCALE_M).astype(int)
-    zi = np.floor((y1 - ys) / ZONE_SCALE_M).astype(int)
-    out = np.zeros((TILE_PX, TILE_PX), dtype=np.uint8)
-    ok_j = (zj >= 0) & (zj < zone.shape[1])
-    ok_i = (zi >= 0) & (zi < zone.shape[0])
-    out[np.ix_(ok_i, ok_j)] = zone[np.ix_(zi[ok_i], zj[ok_j])]
-    return out
+    r = config.ZONE_BUFFER_M // s                          # 200 pixels
+    x_min, _, _, y_max = cell_bounds(col, row)
+    n = TILE_PX + 2 * r                                    # tile plus 2 km on every side
+    xs = x_min - r * s + s / 2 + s * np.arange(n)          # pixel-centre x
+    ys = y_max + r * s - s / 2 - s * np.arange(n)          # pixel-centre y (top row first)
+    gj = np.floor((xs - x0) / ZONE_SCALE_M).astype(int)
+    gi = np.floor((y1 - ys) / ZONE_SCALE_M).astype(int)
+    ok_j = (gj >= 0) & (gj < glacier.shape[1])
+    ok_i = (gi >= 0) & (gi < glacier.shape[0])
+    near = np.zeros((n, n), dtype=bool)
+    near[np.ix_(ok_i, ok_j)] = glacier[np.ix_(gi[ok_i], gj[ok_j])] == 1
+    if not near.any():
+        return np.zeros((TILE_PX, TILE_PX), dtype=np.uint8)
+    dist = ndimage.distance_transform_edt(~near)
+    return (dist[r:-r, r:-r] <= r).astype(np.uint8)
 
 
 # ---------------------------------------------------------------------------
 # Earth Engine parts
 # ---------------------------------------------------------------------------
-# Speed / quota (29 Nov): building scoring_region() (dissolve + 5 km buffer +
-# difference) and glacier_zone() inside EVERY tile request made one tile take
-# >14 min. So prepare_area() computes them ONCE per area: the two outlines are
-# fetched as plain coordinates and the zone as a small 100 m map. Tiles then
-# need only the 17 data bands (~5 s each). Same definitions as features.py.
+# Speed / quota (29-30 Nov): asking Earth Engine for glacier_zone() at 10 m inside
+# every tile request (a circle of 200 pixels around every pixel) made one tile hang
+# for >14 min. So prepare_area() fetches, ONCE per area, the two outlines as plain
+# coordinates and the glaciers as a small 100 m map; the 2 km zone is then worked
+# out locally (zone_for_tile). Tiles need only the 17 data bands (~3 s each).
+
+def zone_chunks(w, h, size=256):
+    """(i0, j0, rows, cols) pieces that cover an h x w map exactly once."""
+    return [(i, j, min(size, h - i), min(size, w - j))
+            for i in range(0, h, size) for j in range(0, w, size)]
+
+
+def _download_map(image, x0, y1, w, h, threads=8, retries=4, timeout=180):
+    """A 0/1 map on 100 m pixels, fetched in 256 x 256 pieces, several at once.
+
+    One big request took 475 s for Hunza (close to the time limit); Earth Engine
+    works on small pieces in parallel. A piece that keeps failing raises an error:
+    a half-empty map must never be saved, it would silently blank labels.
+    """
+    from rasterio.io import MemoryFile
+
+    def fetch(chunk):
+        i, j, rows, cols = chunk
+        last = None
+        for attempt in range(retries):
+            try:
+                url = image.getDownloadURL({
+                    "crs": config.CRS, "format": "GEO_TIFF", "dimensions": f"{cols}x{rows}",
+                    "crs_transform": [ZONE_SCALE_M, 0, float(x0 + j * ZONE_SCALE_M),
+                                      0, -ZONE_SCALE_M, float(y1 - i * ZONE_SCALE_M)]})
+                with urllib.request.urlopen(url, timeout=timeout) as resp:
+                    data = resp.read()
+                with MemoryFile(data) as mem, mem.open() as src:
+                    piece = src.read(1)
+                if piece.shape != (rows, cols):
+                    raise ValueError(f"map piece {piece.shape}, expected {(rows, cols)}")
+                return chunk, (piece == 1).astype(np.uint8)
+            except Exception as err:
+                last = err
+                time.sleep(2 ** attempt + random.random())
+        raise RuntimeError(f"map piece {chunk} failed: {last}")
+
+    out = np.zeros((h, w), dtype=np.uint8)
+    with ThreadPoolExecutor(max_workers=threads) as pool:
+        for (i, j, rows, cols), piece in pool.map(fetch, zone_chunks(w, h)):
+            out[i:i + rows, j:j + cols] = piece
+    return out
+
 
 def prepare_area(area, cache_dir=None, verbose=True):
-    """Outlines + glacier-zone map for an area, computed once (cached on disk).
+    """Outlines + glacier map for an area, computed once (cached on disk).
 
-    Returns dict: scoring (ee.Geometry), full (ee.Geometry), zone (uint8 array),
-    zone_origin (x0, y1).
+    Returns dict: scoring (ee.Geometry), full (ee.Geometry), glacier (uint8 array,
+    100 m pixels), origin (x0, y1) = the map's top-left corner.
     """
     import json
-    import urllib.request
 
     import ee
-    from rasterio.io import MemoryFile
     from src import features as F
 
     cache_dir = cache_dir or os.path.join(config.TILES_DIR, "areas")
     geo_path = os.path.join(cache_dir, f"{area}_outlines.json")
-    zone_path = os.path.join(cache_dir, f"{area}_zone_{ZONE_SCALE_M}m.npz")
+    map_path = os.path.join(cache_dir, f"{area}_glacier_{ZONE_SCALE_M}m.npz")
 
     if os.path.exists(geo_path):
         with open(geo_path) as fh:
@@ -293,36 +426,33 @@ def prepare_area(area, cache_dir=None, verbose=True):
             json.dump(geo, fh)
     scoring, full = ee.Geometry(geo["scoring"]), ee.Geometry(geo["full"])
 
-    if os.path.exists(zone_path):
-        z = np.load(zone_path)
-        zone, origin = z["zone"], (float(z["x0"]), float(z["y1"]))
+    if os.path.exists(map_path):
+        z = np.load(map_path)
+        glacier, origin = z["glacier"], (float(z["x0"]), float(z["y1"]))
     else:
         t0 = time.time()
         ring = full.bounds(maxError=100, proj=ee.Projection(config.CRS)).coordinates().get(0).getInfo()
         xs, ys = [p[0] for p in ring], [p[1] for p in ring]
         # Corners on multiples of ZONE_ALIGN_M (12,800 m = lcm of 2,560 and 100), so the
-        # map's 100 m pixels sit exactly on the 100 m grid glacier_zone() is computed on
-        # (and that the pixel table used); a 2,560 m origin shifted it by up to 60 m.
+        # map's 100 m pixels sit exactly on the 100 m grid glacier_zone() is drawn on
+        # (and that the pixel table used). The margin is always more than 2 km.
         a = ZONE_ALIGN_M
         x0 = math.floor(min(xs) / a) * a - a
         y1 = math.ceil(max(ys) / a) * a + a
         x1 = math.ceil(max(xs) / a) * a + a
         y0 = math.floor(min(ys) / a) * a - a
         w, h = int((x1 - x0) / ZONE_SCALE_M), int((y1 - y0) / ZONE_SCALE_M)
-        url = F.glacier_zone(full).toByte().getDownloadURL({
-            "crs": config.CRS, "format": "GEO_TIFF", "dimensions": f"{w}x{h}",
-            "crs_transform": [ZONE_SCALE_M, 0, float(x0), 0, -ZONE_SCALE_M, float(y1)]})
-        with urllib.request.urlopen(url, timeout=600) as resp:
-            data = resp.read()
-        with MemoryFile(data) as mem, mem.open() as src:
-            zone = (src.read(1) == 1).astype(np.uint8)
+        # the same glaciers, drawn on the same 100 m grid, as features.glacier_zone()
+        outlines = ee.FeatureCollection(config.GLACIERS).filterBounds(full)
+        painted = ee.Image(0).paint(outlines, 1).reproject(config.CRS, None, ZONE_SCALE_M).toByte()
+        glacier = _download_map(painted, x0, y1, w, h)
         origin = (float(x0), float(y1))
         os.makedirs(cache_dir, exist_ok=True)
-        np.savez_compressed(zone_path, zone=zone, x0=x0, y1=y1)
+        np.savez_compressed(map_path, glacier=glacier, x0=x0, y1=y1)
         if verbose:
-            print(f"[tiles] {area}: glacier zone map {w} x {h} at {ZONE_SCALE_M} m "
-                  f"({time.time() - t0:.0f} s, saved to {zone_path})")
-    return {"area": area, "scoring": scoring, "full": full, "zone": zone, "zone_origin": origin}
+            print(f"[tiles] {area}: glacier map {w} x {h} at {ZONE_SCALE_M} m "
+                  f"({time.time() - t0:.0f} s, saved to {map_path})")
+    return {"area": area, "scoring": scoring, "full": full, "glacier": glacier, "origin": origin}
 
 
 def tile_image(ctx, year, with_labels=True):
@@ -400,7 +530,7 @@ def download_tile(image, ctx, col, row, path, with_labels=True):
         transform = src.transform
     if raw.shape[0] != n_bands:
         raise ValueError(f"{ctx['area']} {col},{row}: got {raw.shape[0]} bands, expected {n_bands}")
-    zone = zone_for_tile(ctx["zone"], ctx["zone_origin"], col, row)
+    zone = zone_for_tile(ctx["glacier"], ctx["origin"], col, row)
     arr = clean_tile(raw, with_labels=with_labels, zone=zone)
     check_tile(arr, col, row, with_labels=with_labels, transform=transform)
     write_geotiff(path, arr, col, row, with_labels=with_labels)

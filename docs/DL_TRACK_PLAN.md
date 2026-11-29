@@ -18,7 +18,7 @@ The step-by-step plan for Arsalan's part of the team plan ([IMPLEMENTATION_PLAN.
 | 0 | Setup and access | Arsalan + Claude | ✅ done |
 | 1 | Shared scorer `src/metrics.py` | Claude | 🟡 code + tests pushed; notebook 08 skeleton left |
 | 2 | Tile code `src/tiles.py` | Claude | ✅ done (real tiles tested 29 Nov) |
-| 3 | Pilot: 20 tiles per area | Arsalan (Colab) | 🔒 waiting: Earth Engine quota plan agreed with Ibad |
+| 3 | Pilot: 20 tiles per area | Arsalan (Colab) | 🟡 notebook 03 written and tested on the laptop; Colab run left |
 | 4 | Full 2020 tile export | Arsalan (Colab) | ⬜ |
 | 5 | U-Net code `src/dataset.py`, `src/unet.py` | Claude | ⬜ |
 | 6 | U-Net experiments (7 runs) | Arsalan (Colab GPU) | ⬜ |
@@ -111,7 +111,7 @@ Why Colab: tiles must land on the shared Google Drive for Ibad, and the U-Net ne
 
 ---
 
-## Phase 3 — Pilot: 20 tiles per area 🔒 WAITING (Earth Engine quota)
+## Phase 3 — Pilot: 20 tiles per area 🟡 IN PROGRESS (30 Nov)
 
 **Goal:** catch mistakes before the big download (agreed with Ibad, 28 Nov), and **measure the Earth Engine cost per tile** so we know whether the full export fits the free quota (Ibad's project used its whole monthly quota on the pixel table on 29 Nov).
 
@@ -121,6 +121,19 @@ Why Colab: tiles must land on the shared Google Drive for Ibad, and the U-Net ne
 - [ ] Count the kept cells per area and time one download → how long the full export will take.
 
 **Done when:** the tiles look right by eye and we know the tile count and download time per area.
+
+**Laptop test of notebook 03 (30 Nov, 4 tiles per area):** all 9 checks pass.
+- **Tile counts:** Hunza 1,899 · east Gilgit 546 · Shigar 885 · Chitral 1,271 · west Gilgit 790 = **5,391**.
+- **Match with `pixels_2020.csv`:** 2,922 spots, all 14 clues equal, grid not shifted, same zone; labels equal except 1 lake-edge pixel.
+- **Speed:** about 2 s per tile, so about 3 hours for all 2020 tiles.
+- [ ] Run it in Colab (20 tiles per area) and look at the pictures.
+
+**Corrections to Phase 2:**
+- The zone was *not* exactly the same as the pixel table's: the 2 km circle was measured on 100 m pixels, which left 247 of 32,384 table pixels (0.76 %) outside. It is now measured on 10 m pixels from a glacier map: 0 outside.
+- The slow part of a tile request was `glacier_zone()` at 10 m, not the area outline: with exact outlines a tile takes ~3 s, and adding the zone band makes it time out. That makes the zone a likely cause of notebook 02's cost too (not measured).
+- The glacier map is fetched in pieces: Hunza took 475 s in one request, about 20 s in pieces.
+
+**Wrong label found in Chitral (needs a team decision):** HKH-PK-2020 polygon index 564 (`Shape_Area` 596,582 m², 11 points, around x 209,700 / y 4,006,300, EPSG:32643) lies on a snow-covered mountainside: slope median 37°, 506 m between its lowest and highest pixel, NDWI > 0.2 on 1 % of its pixels. It is 11 % of the labelled lake area in Chitral's tiles and **445 of the 2,500 Chitral lake pixels (17.8 %) in `pixels_2020.csv`**, so the Chitral recalls of notebook 05 are affected. The tiles keep the original labels, so any decision can be applied later without downloading again.
 
 ---
 

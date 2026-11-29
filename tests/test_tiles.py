@@ -153,23 +153,30 @@ def test_change_year_tile_has_14_bands(tmp_path):
     assert T.tile_stats(out, with_labels=False) == (256 * 256, 0)
 
 
-def test_zone_for_tile_reads_the_right_100m_pixels():
-    # zone map: 100 m pixels, top-left corner at (0, 25600); 256 x 256 = 25.6 km square
-    zone = np.zeros((256, 256), np.uint8)
-    zone[:, 128:] = 1                      # east half (x >= 12,800 m) is in the zone
+def test_zone_for_tile_is_a_2_km_circle_on_10_m_pixels():
+    # glacier map: 100 m pixels, top-left corner at (0, 25,600); one glacier pixel
+    # covering x 12,800-12,900 and y 12,700-12,800
     origin = (0.0, 25600.0)
-    # tile (4, 9): x 10,240-12,800, y 23,040-25,600 -> entirely west of the line
-    assert T.zone_for_tile(zone, origin, 4, 9).max() == 0
-    # tile (5, 9): x 12,800-15,360 -> entirely in the zone
-    assert T.zone_for_tile(zone, origin, 5, 9).min() == 1
-    # a tile straddling x = 13,000 m at 100 m resolution: split column inside the tile
-    zone2 = np.zeros((256, 256), np.uint8)
-    zone2[:, 130:] = 1                     # x >= 13,000 m
-    z = T.zone_for_tile(zone2, origin, 5, 9)   # tile x 12,800-15,360
-    assert (z[:, :20] == 0).all() and (z[:, 20:] == 1).all()   # 20 px x 10 m = 200 m
-    # tiles partly or fully outside the zone map get 0, no crash
-    assert T.zone_for_tile(zone, origin, -1, 9).max() == 0
-    assert T.zone_for_tile(zone, origin, 5, 20).max() == 0
+    g = np.zeros((256, 256), np.uint8)
+    g[128, 128] = 1
+    z = T.zone_for_tile(g, origin, 5, 4)           # tile x 12,800-15,360, y 10,240-12,800
+    # along the glacier's own row (y centre 12,755): its last 10 m pixel is centred at
+    # x = 12,895, so the zone ends with the pixel centred at 12,895 + 2,000 = 14,895
+    line = z[4]
+    last = int((14895 - 5 - 12800) / 10)
+    assert line[last] == 1 and line[last + 1] == 0 and line[:last + 1].all()
+    # a circle, not a square: 1,900 m east AND 1,900 m south is outside
+    assert z[(190 + 9), (190 + 9)] == 0 and z[100, 100] == 1
+
+
+def test_zone_for_tile_sees_glaciers_in_neighbouring_tiles_and_survives_map_edges():
+    origin = (0.0, 25600.0)
+    g = np.zeros((256, 256), np.uint8)
+    assert T.zone_for_tile(g, origin, 5, 4).max() == 0          # no glacier anywhere
+    g[:, 100] = 1                                               # x 10,000-10,100
+    z = T.zone_for_tile(g, origin, 4, 4)                        # tile starts at x = 10,240
+    assert z[:, 0].all() and z[:, -1].max() == 0                # 2,560 m wide, zone ~1,850 m
+    assert T.zone_for_tile(g, origin, 40, 40).max() == 0        # far outside the map
 
 
 # ---------------------------------------------------------------------------
@@ -211,3 +218,68 @@ def test_threshold_sample_is_fixed_and_training_only():
     counts = s1.groupby("fold").size()
     sizes = idx[idx.fold >= 0].groupby("fold").size()
     assert (counts == np.minimum(30, sizes.loc[counts.index])).all()
+
+
+def test_cells_with_folds_lets_the_sample_be_drawn_before_downloading():
+    cells = pd.DataFrame([{"tile_id": T.make_tile_id(a, c, r), "area": a, "col": c, "row": r}
+                          for a, c0 in (("hunza", 180), ("chitral", 60)) for c in range(c0, c0 + 12)
+                          for r in range(1560, 1572)])
+    out = T.cells_with_folds(cells)
+    assert (out.loc[out.area == "chitral", "fold"] == -1).all()
+    assert out.loc[out.area == "hunza", "fold"].between(0, config.N_FOLDS - 1).all()
+    assert (out["block_id"] == [T.tile_block_id(c, r) for c, r in zip(out.col, out.row)]).all()
+    assert set(T.sample_threshold_tiles(out, per_fold=5).area) == {"hunza"}
+
+
+# ---------------------------------------------------------------------------
+# Tiles vs pixel table
+# ---------------------------------------------------------------------------
+def tile_and_table(tmp_path, dx=0):
+    """A tile, and a 'pixel table' read from it (optionally dx pixels off)."""
+    col, row = 59, 1574
+    arr = T.clean_tile(raw_tile(col, row))
+    path = str(tmp_path / f"hunza_{col}_{row}.tif")
+    T.write_geotiff(path, arr, col, row)
+    x_min, _, _, y_max = T.cell_bounds(col, row)
+    rng = np.random.default_rng(3)
+    i, j = rng.integers(5, 250, 60), rng.integers(5, 250, 60)
+    df = pd.DataFrame(arr[:, i, j].T, columns=T.BANDS_17)
+    df["area"], df["x"], df["y"] = "hunza", x_min + 10 * (j + dx) + 5.0, y_max - 10 * i - 5.0
+    return path, df
+
+
+def test_compare_with_pixel_table_accepts_a_perfect_match(tmp_path):
+    path, df = tile_and_table(tmp_path)
+    table, n, best = T.compare_with_pixel_table([path], df)
+    assert n == 60 and best == (0, 0)
+    assert (table["share_equal"] == 1).all() and (table["only_one_empty"] == 0).all()
+
+
+def test_compare_with_pixel_table_notices_a_one_pixel_shift(tmp_path):
+    path, df = tile_and_table(tmp_path, dx=1)
+    table, _, best = T.compare_with_pixel_table([path], df)
+    assert best == (-1, 0)
+    assert table.set_index("band").loc["elevation", "share_equal"] < 0.1
+
+
+def test_compare_with_pixel_table_notices_a_different_recipe(tmp_path):
+    path, df = tile_and_table(tmp_path)
+    df["VV"] += 0.5                                  # e.g. other radar images were used
+    table, _, best = T.compare_with_pixel_table([path], df)
+    t = table.set_index("band")
+    assert best == (0, 0) and t.loc["VV", "share_equal"] == 0 and t.loc["B2", "share_equal"] == 1
+
+
+def test_compare_with_pixel_table_without_points(tmp_path):
+    path, df = tile_and_table(tmp_path)
+    df["area"] = "chitral"
+    assert T.compare_with_pixel_table([path], df)[1] == 0
+
+
+def test_zone_chunks_cover_the_map_exactly_once():
+    for w, h in [(1920, 1664), (256, 256), (300, 10)]:
+        seen = np.zeros((h, w), int)
+        for i, j, rows, cols in T.zone_chunks(w, h):
+            assert rows <= 256 and cols <= 256
+            seen[i:i + rows, j:j + cols] += 1
+        assert (seen == 1).all()
