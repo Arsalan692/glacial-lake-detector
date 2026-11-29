@@ -224,3 +224,35 @@ That is **2,118 training lakes** in total.
 **Small fixes after the run:** lake outlines are now drawn in yellow (red was hard to see, because plants also show up red in the false-colour image), and the notebook's expectations for the water index were corrected.
 
 **Say it in the presentation:** "Before training anything, we checked that the lake outlines line up with the satellite images, that enough images exist (which is why our change study starts in 2019), and that lakes really differ from other land: they are flat and dark on radar, while colour alone is less clear."
+
+---
+
+## 29 Nov: notebook 02, the pixel table (written, not yet run)
+
+**What:** `notebooks/02_pixel_sampling.ipynb` makes `glacial-lake-data/csv/pixels_2020.csv`: about **33,000 sample pixels**, one row each. Every row holds the 14 clues, the answer (lake or not), the kind of pixel, its 20 km block, and its cross-validation fold.
+
+**How:**
+1. Earth Engine builds the 2020 feature image for each area, keeping only the glacier zone (and, for test areas, leaving out the border gap).
+2. It picks pixels with a **stratified sample**: a fixed share of each kind. Half are lake pixels; the other half deliberately include the tricky look-alikes:
+
+   | Kind | Share |
+   |---|---|
+   | Lake | 50 % |
+   | Shadow | 12.5 % |
+   | Ice / snow | 12.5 % |
+   | River / other water | 5 % |
+   | Other land | 20 % |
+
+3. Pixels per area: Hunza 14,000, east Gilgit 6,000, Shigar 5,000, Chitral 5,000, west Gilgit 3,000.
+4. Each area is saved by an **export**, a background job on Google's computers, and then the five files are joined.
+5. Training pixels get a **fold** (0–4) from their 20 km block, so whole blocks stay together in cross-validation. Test pixels get fold −1 and are never used for training.
+
+**Why:**
+- The classic ML models learn from a table of numbers, not from images.
+- **Not random:** lakes are a tiny share of the land. A random sample would be almost all "not lake", and a model could look accurate just by always saying "no lake".
+- **Hard negatives** (shadows, snow, rivers) teach the models the cases that fool simple methods.
+- **Missing values are kept** (cloudy pixels have empty cells), so the EDA can handle them openly, as the course asks.
+
+**Result:** *(after the run)*
+
+**Say it in the presentation:** "We sampled about 33,000 pixels: half lakes, half look-alikes such as shadows, snow and rivers, so the models learn the hard cases, not just the easy ones."
