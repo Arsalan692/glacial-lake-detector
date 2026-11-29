@@ -121,6 +121,6 @@ Results → see sections below once filled.
 | **Total** | **25** | **25** | **24** |
 
 ## Decision
-**LOCKED 2026-11-24: Glacial-lake mapping in northern Pakistan.** Karakoram→Hindu Kush transfer test of 4 tuned classic ML models plus a U-Net, using HKH-PK-2020 labels, plus a 2016→2025 change update. Team brief: https://claude.ai/artifact/7odVM8JhAzxjDMJHedTgi7 (PDF: DS-Project/Glacial_Lake_Team_Brief.pdf). Instructor email draft: DS-Project/INSTRUCTOR_EMAIL.md.
+**LOCKED 2026-11-24: Glacial-lake mapping in northern Pakistan.** Karakoram→Hindu Kush transfer test of 4 tuned classic ML models plus a U-Net, using HKH-PK-2020 labels, plus a 2016→2025 change update. Team brief: docs/Glacial_Lake_Team_Brief.pdf.
 
 Earlier proposal, now superseded by Round 3: **Day vs night explainable ML of SUHI drivers across 5 Pakistani cities on GEE** (+ AlphaEarth ablation + what-if greening). Backup: ML flood mapping, 2022 Pakistan floods. Full plan in TOPIC_BRIEF.md.

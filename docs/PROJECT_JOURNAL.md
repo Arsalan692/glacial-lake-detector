@@ -155,7 +155,7 @@ That is **2,118 training lakes** in total.
 
 ## 29 Nov: an independent review (senior-ds-guide agent)
 
-**What:** Arsalan set up a "senior data scientist" reviewer (a Claude agent, `.claude/agents/senior-ds-guide.md`). We asked it to check everything so far. Its verdict was **"Agree with changes"**, and we applied its fixes.
+**What:** Arsalan set up a "senior data scientist" reviewer (an AI review agent that Arsalan added to the repo). We asked it to check everything so far. Its verdict was **"Agree with changes"**, and we applied its fixes.
 
 **How:** It read our plan and code, then listed must-fix problems. We checked each claim against the actual files before changing anything.
 
@@ -169,7 +169,7 @@ That is **2,118 training lakes** in total.
 
 ---
 
-## 29 Nov: notebook 01, the setup check (written, not yet run)
+## 29 Nov: notebook 01, the setup check (run on 29 Nov)
 
 **What:** `notebooks/01_setup_check.ipynb`, the first notebook. It runs in Google Colab.
 
@@ -184,6 +184,43 @@ That is **2,118 training lakes** in total.
 - If the areas, the labels or the images do not line up, every model afterwards would learn the wrong thing. It is cheaper to find that out in 20 minutes now.
 - Step 3 decides the start year of the change study. Sentinel-2's cleaned images are thin over Pakistan before 2019, so we expect **2019 → 2025**. This check confirms it with real counts.
 
-**Result:** *(to be filled in after Ibad runs it)*
+**Results** (tables saved in `results/`):
 
-**Say it in the presentation:** "Before training anything, we checked that the lake outlines line up with the satellite images and that enough images exist for every year we use."
+1. **Everything connects.** Earth Engine reads all **8,808** lakes from our project.
+
+2. **The study areas are exactly as planned.** The Python code builds the same areas and lake counts we found by hand (`results/study_areas.csv`):
+
+   | Area | Lakes | Lakes scored (after border gap) |
+   |---|---|---|
+   | Hunza (train) | 1,717 | 1,717 |
+   | East Gilgit (train) | 401 | 401 |
+   | Shigar (Exam A) | 1,726 | 1,711 |
+   | Chitral (Exam B) | 532 | 526 |
+   | West Gilgit (middle test) | 546 | 479 |
+
+3. **Images per year** (usable Sentinel-2 photos for Aug–Oct, `results/image_counts_s2.csv`):
+
+   | Area | 2016 | 2017 | 2018 | 2019 | 2020 | 2025 |
+   |---|---|---|---|---|---|---|
+   | Chitral | 17 | 31 | 25 | 186 | 179 | 240 |
+   | East Gilgit | 8 | 3 | 8 | 51 | 57 | 72 |
+   | West Gilgit | 10 | 12 | 14 | 122 | 120 | 152 |
+   | Hunza | 11 | 14 | 19 | 149 | 138 | 196 |
+   | Shigar | 8 | 12 | 11 | 115 | 104 | 150 |
+
+   From 2019 there are about **10× more images** than before. 2016 and 2018 pass our minimum of 5 images, but only just (2017 fails in east Gilgit with 3). A thin year gives a patchy picture with leftover cloud and snow, so changes measured against 2025 could be partly caused by the data, not by real lake growth. **Decision: keep 2019 → 2025** as the change study.
+
+4. **The answer key lines up with the images.** Zoomed in near Passu, the lake outlines sit on the dark water.
+
+5. **Lakes look different from other land** (number check near Passu, `results/lake_vs_not_lake_check.csv`):
+
+   | | Water index (MNDWI) | Radar VV | Slope |
+   |---|---|---|---|
+   | Not lake | −0.02 | −8.3 dB | 34° |
+   | Lake | 0.06 | −11.2 dB | 8° |
+
+   Lakes are **much flatter** (8° vs 34°) and **darker on radar** (about 3 dB lower), as expected. The water index differs only a little. Snow and ice also score high on that index, which pulls the "not lake" average up, and many lakes here are murky or partly frozen. This is exactly why we give the models radar and slope as well, and not only colour.
+
+**Small fixes after the run:** lake outlines are now drawn in yellow (red was hard to see, because plants also show up red in the false-colour image), and the notebook's expectations for the water index were corrected.
+
+**Say it in the presentation:** "Before training anything, we checked that the lake outlines line up with the satellite images, that enough images exist (which is why our change study starts in 2019), and that lakes really differ from other land: they are flat and dark on radar, while colour alone is less clear."

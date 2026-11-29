@@ -1,0 +1,6 @@
+area,range,role,km2_full,km2_scored,lakes_full,lakes_scored
+hunza,karakoram,train,13748,13748,1717,1717
+gilgit_east,karakoram_margin,train,5377,5377,401,401
+shigar,karakoram,test_same,7040,6521,1726,1711
+chitral,hindukush,test_new,13356,13066,532,526
+gilgit_west,hindu_raj,test_mid,7406,6809,546,479
