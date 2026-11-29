@@ -211,6 +211,19 @@ def test_threshold_search_matches_direct_f1():
     assert f1[i] == pytest.approx(direct)
 
 
+def test_threshold_search_drops_nan_even_with_own_mask():
+    # A NaN probability must never be counted, also when the caller passes a mask
+    # (before the 29 Nov fix it landed in the top bin as a confident "lake").
+    prob = np.array([0.9, np.nan, 0.1, 0.8])
+    label = np.array([1, 0, 0, 1])
+    with_mask = M.ThresholdSearch(n_bins=10)
+    with_mask.update(prob, label, mask=np.ones(4, bool))
+    clean = M.ThresholdSearch(n_bins=10)
+    clean.update(prob[[0, 2, 3]], label[[0, 2, 3]])
+    assert with_mask.pos.sum() + with_mask.neg.sum() == 3
+    assert (with_mask.pos == clean.pos).all() and (with_mask.neg == clean.neg).all()
+
+
 # ---------------------------------------------------------------------------
 # Statistics
 # ---------------------------------------------------------------------------

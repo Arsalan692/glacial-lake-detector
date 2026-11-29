@@ -1,0 +1,48 @@
+check,area_or_kind,value
+lake MNDWI p10,chitral,-0.09
+lake MNDWI p25,chitral,0.19
+lake MNDWI median,chitral,0.63
+lake MNDWI p75,chitral,0.84
+lake MNDWI p90,chitral,0.91
+lake MNDWI p10,gilgit_east,-0.40
+lake MNDWI p25,gilgit_east,-0.05
+lake MNDWI median,gilgit_east,0.32
+lake MNDWI p75,gilgit_east,0.49
+lake MNDWI p90,gilgit_east,0.89
+lake MNDWI p10,gilgit_west,-0.93
+lake MNDWI p25,gilgit_west,-0.27
+lake MNDWI median,gilgit_west,0.20
+lake MNDWI p75,gilgit_west,0.62
+lake MNDWI p90,gilgit_west,0.86
+lake MNDWI p10,hunza,-0.14
+lake MNDWI p25,hunza,-0.04
+lake MNDWI median,hunza,0.12
+lake MNDWI p75,hunza,0.39
+lake MNDWI p90,hunza,0.72
+lake MNDWI p10,shigar,-0.19
+lake MNDWI p25,shigar,-0.08
+lake MNDWI median,shigar,0.11
+lake MNDWI p75,shigar,0.48
+lake MNDWI p90,shigar,0.80
+median MNDWI,lake,0.209
+median MNDWI,ice_snow,0.81
+median MNDWI,shadow,0.143
+median MNDWI,river,0.019
+median MNDWI,other,-0.174
+median NDWI,lake,0.256
+median NDWI,ice_snow,0.043
+median NDWI,shadow,-0.008
+median NDWI,river,-0.02
+median NDWI,other,-0.123
+median B8 (near-infrared),lake,0.077
+median B8 (near-infrared),ice_snow,0.507
+median B8 (near-infrared),shadow,0.153
+median B8 (near-infrared),river,0.14
+median B8 (near-infrared),other,0.191
+median VV dB,lake,-13.516
+median VV dB,ice_snow,-9.142
+median VV dB,shadow,-14.279
+median VV dB,river,-8.318
+median VV dB,other,-7.654
+share of lake pixels with MNDWI > 0.2,all,0.51
+share of lake pixels with MNDWI > 0,all,0.70

@@ -101,6 +101,7 @@ Dates: Aug 1 – Oct 31 2020 (labels are from Sep 2020). In code: `season_dates(
 ### 3.4 Honest testing
 - Train only on Hunza + east Gilgit. **Never** use Shigar, Chitral or west Gilgit for training, tuning, scaling or picking thresholds.
 - Hyperparameter tuning uses **spatial-block cross-validation** inside the training areas: 20,480 m blocks (= 8×8 tiles), 5 folds, given by `features.assign_folds()`. Big blocks so neighbouring land rarely ends up in different folds. Never random pixels.
+- **Balanced folds (29 Nov, redone after review #2):** all 69 training blocks are listed in `src/block_folds.csv` (frozen), assigned so each fold has about the same **number of labelled lakes** (523 / 399 / 398 / 399 / 399; each lake counted once by its centre). Lakes are clustered (4 blocks hold 62 % of them), so some folds are mostly one block: **never tune on a single fold** and report CV scores per fold. `assign_folds()` reads this table (hash fallback only for blocks outside the training land). **Both tracks must use `assign_folds()`.** `pixels_2020.csv` on Drive already carries these folds.
 - Final model of each type = best settings, retrained on all training areas.
 
 ### 3.5 Data on Google Drive (never on GitHub)
@@ -266,7 +267,7 @@ model = smp.Unet("resnet18", encoder_weights="imagenet", in_channels=14, classes
 ```
 - Loss: BCE + Dice (lakes are few pixels; Dice helps). Optimiser: AdamW. Colab GPU (T4).
 - Early stopping on validation IoU, patience 5, at most 40 epochs. **Copy the tiles from Drive to the local `/content` disk** before training (reading from Drive every epoch is very slow).
-- **Tuning (cut to fit free Colab, reviewer 29 Nov):** learning rate {1e-4, 3e-4, 1e-3} with batch size 16 = **3 runs**, fold 0 as validation. Pick the best by validation F1.
+- **Tuning (cut to fit free Colab, reviewer 29 Nov):** learning rate {1e-4, 3e-4, 1e-3} with batch size 16 = **3 runs**, validating on **two folds together** (e.g. folds 1 + 3), never a single fold (folds are clustered, see 3.4). Pick the best by validation F1.
 - **CV score:** **3 folds** with the best settings (folds grouped from the 5 block folds; say so in the paper). These 3 models also give the out-of-fold threshold (section 3.8).
 - **Final model:** best settings on all training tiles, epochs = average best epoch from CV → `models/unet_best.pt`. Total: 3 + 3 + 1 = 7 training runs.
 - **Predict** Shigar + Chitral tiles (then west Gilgit) → `predictions/unet/<area>/`.

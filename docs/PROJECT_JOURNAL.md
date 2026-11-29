@@ -219,7 +219,7 @@ That is **2,118 training lakes** in total.
    | Not lake | −0.02 | −8.3 dB | 34° |
    | Lake | 0.06 | −11.2 dB | 8° |
 
-   Lakes are **much flatter** (8° vs 34°) and **darker on radar** (about 3 dB lower), as expected. The water index differs only a little. Snow and ice also score high on that index, which pulls the "not lake" average up, and many lakes here are murky or partly frozen. This is exactly why we give the models radar and slope as well, and not only colour.
+   Lakes are **much flatter** (8° vs 34°) and **darker on radar** (about 3 dB lower), as expected. The water index differs only a little. Snow and ice also score high on that index, which pulls the "not lake" average up, and some lakes may be murky, frozen or only partly covered by a 10 m pixel (a guess at this point; checked on the full pixel table later, see "the water-index check"). This is exactly why we give the models radar and slope as well, and not only colour.
 
 **Small fixes after the run:** lake outlines are now drawn in yellow (red was hard to see, because plants also show up red in the false-colour image), and the notebook's expectations for the water index were corrected.
 
@@ -263,13 +263,89 @@ That is **2,118 training lakes** in total.
 | Chitral | 2,500 | 625 | 625 | 250 | 1,000 | 5,000 |
 | West Gilgit | 1,500 | 375 | 375 | 150 | 600 | 3,000 |
 
-- Every area got exactly the planned mix, except east Gilgit, which has only 134 deep-shadow pixels inside its glacier zone (we asked for 750). It is the smallest area, so that is a real shortage, not an error.
+- Every area got exactly the planned mix, except east Gilgit, which has only 134 deep-shadow pixels inside its glacier zone (we asked for 750). It is the smallest area, so this is likely a real shortage, not an error (the shadow rule uses one average sun angle, so it is approximate).
 - Half of each area is lake (east Gilgit 56 %), as planned.
 - **Missing values are tiny:** only 0.06 % of rows lack the optical clues (pixels cloudy all season); radar and height are never missing.
 - **The folds are uneven:** the training pixels per fold are 2,077 / 3,114 / 8,310 / 3,834 / 2,049. Lakes cluster in a few 20 km blocks, so one fold got 43 % of the pixels. This should be balanced before tuning the models (notebook 05).
 
 **Two lessons learned:**
-1. **Earth Engine quota.** Sampling computed all 14 clues for every 10 m pixel of all five basins (about 46,000 km², each pixel combining 100+ photos). That used up the free tier's monthly computing (150 hours), so Ibad's project is in "restricted mode" until it resets on 1 Dec. The next steps (EDA, models) do not need Earth Engine. Before Arsalan exports tiles, the processing must be made much cheaper (fewer photos per picture, compute only in the glacier zone).
+1. **Earth Engine quota.** Sampling computed all 14 clues for every 10 m pixel of all five basins (about 46,000 km²; each area has 100+ photos in the season). The five exports used about **1,450 hours** of computing, almost **10 times** the free tier's monthly allowance of 150 hours, so Ibad's project is in "restricted mode" until it resets on 1 Dec. The next steps (EDA, models) do not need Earth Engine. Before Arsalan exports tiles, the processing must be made much cheaper (only clear photos, one radar direction, one big export per area cut into tiles locally, and a small cost test first). Masking to the glacier zone alone does not reduce the cost, because Earth Engine still computes the whole area underneath.
 2. **Scattered files.** The five exports started together and Earth Engine created four folders all called `gee_exports`, scattering the files. We moved them into `glacial-lake-data/csv` by hand and fixed the notebook: each area now exports to its own folder (`gee_exports_<area>`).
 
 **Say it in the presentation:** "We sampled about 33,000 pixels: half lakes, half look-alikes such as shadows, snow and rivers, so the models learn the hard cases, not just the easy ones."
+
+---
+
+## 29 Nov: balancing the cross-validation folds (done twice)
+
+**Background:** to pick each model's best settings, we practise inside the training land: it is cut into 20 km squares ("blocks"), the blocks are put into 5 groups ("folds"), and each fold takes a turn as the practice test. Whole blocks always stay together, so the practice test is on land the model did not learn from.
+
+**First try (pixel-based):** random grouping put 43 % of the training pixels in one fold, so we re-balanced the blocks on the number of **lake pixels**. That looked perfect (about 2,000 lake pixels per fold), but the independent review showed a flaw: a big lake has many pixels and a small lake few, so one block with big lakes made up **83 %** of one fold. That fold was really one valley.
+
+**Second try (lake-based, final):**
+1. In Colab we took the centre point of each of the 2,118 hand-drawn training lakes and worked out which 20 km block it is in.
+2. We listed every block that touches the training land (69 blocks, also those without lakes).
+3. Blocks were handed out largest first (by **number of lakes**), each to the fold with the fewest lakes so far. Blocks without lakes were spread so each fold has about the same number of blocks.
+4. Saved in `src/block_folds.csv` (frozen) and used by `features.assign_folds()`; `pixels_2020.csv` on Drive was rewritten with these folds. `src/make_block_folds.py` rebuilds it from `results/training_block_lakes.json`.
+
+| Fold | Lakes | Blocks | Biggest block's share | Training pixels |
+|---|---|---|---|---|
+| 0 | 523 | 14 | 100 % | 3,542 |
+| 1 | 399 | 14 | 81 % | 3,480 |
+| 2 | 398 | 14 | 68 % | 3,837 |
+| 3 | 399 | 14 | 52 % | 4,518 |
+| 4 | 399 | 13 | 32 % | 4,007 |
+
+**An honest finding:** glacial lakes are strongly clustered. Just **4 blocks hold 62 %** of all training lakes (523, 322, 270 and 207 lakes; the biggest is around Batura/Passu). One block alone (523 lakes) is more than a fair share for a fold, so that fold is that block. We tested smaller 10 km blocks: the densest 10 km block still has 359 lakes, so smaller blocks do not fix it and would weaken the protection against "peeking".
+
+**What we do about it:** no model is ever tuned on a single fold (the U-Net validates on two folds together), and cross-validation scores are reported per fold.
+
+**Why:** every lake counts once, big or small, so no fold is just "a few big lakes". The folds are fair in the number of lakes, and we say openly where the data itself is clustered.
+
+**Say it in the presentation:** "We kept whole 20 km blocks together and spread them so every fold has about 400 lakes. Lakes cluster strongly — four blocks hold 62 % of them — so we never tune on a single fold."
+
+---
+
+## 29 Nov: the water-index check
+
+**Background:** the water index (MNDWI) is a number from −1 to +1 per pixel. Clear water usually scores above +0.2. Near Passu, lake pixels averaged only 0.06, which looked suspicious.
+
+**How:** we looked at all 16,500 lake pixels in `pixels_2020.csv`, area by area (`results/water_index_check.csv`).
+
+| Area | Median water index of lake pixels |
+|---|---|
+| Chitral | 0.63 |
+| East Gilgit | 0.32 |
+| West Gilgit | 0.20 |
+| Hunza | 0.12 |
+| Shigar | 0.11 |
+
+| Kind of pixel | Water index | Near-infrared (B8) | Radar VV |
+|---|---|---|---|
+| Lake | 0.21 | 0.08 | −13.5 dB |
+| Ice / snow | **0.81** | 0.51 | −9.1 dB |
+| Shadow | 0.14 | 0.15 | **−14.3 dB** |
+| Other land | −0.17 | 0.19 | −7.7 dB |
+
+**What it means:**
+- The labels are not broken: lake pixels are very dark in near-infrared (0.08), as water should be, in every area.
+- Lakes look **different in different mountain ranges**: Chitral's lakes look like clear water (0.63), while Hunza's and Shigar's look much less watery (0.11–0.12). Likely reasons (not yet verified): many Karakoram lakes are small, murky ponds on debris-covered glaciers, and some freeze in October. This is itself a reason why a detector trained in the Karakoram may behave differently in the Hindu Kush — the question of our project.
+- **No single clue is enough:** snow scores *higher* than lakes on the water index, and shadows are as dark as lakes on radar. Only the combination (water index + near-infrared + radar + slope) separates them — which is why the models get all 14 clues.
+- About 30 % of lake pixels have a water index below 0. Possible causes: frozen or murky lakes, half-water edge pixels, tiny ponds. A check by month (August vs October) is planned together with the cheaper Earth Engine recipe.
+
+**Say it in the presentation:** "Lakes don't look the same in every range — Chitral's lakes look like clear water, Hunza's much less — and no single clue separates lakes from snow and shadow, so the models use all 14."
+
+---
+
+## 29 Nov: second independent review and a scoring bug fix
+
+**What:** before committing, we asked the AI reviewer to check everything again and to think independently.
+
+**Main points and what we did:**
+1. **Folds** were balanced on the wrong measure → redone by number of lakes (above).
+2. **Earth Engine cost:** the pixel table used ~1,450 hours, ~10× the allowance; the tile plan as written would cost about 7× Arsalan's allowance → the recipe must be made cheaper before any tile export, with a small cost test first (to agree with Arsalan).
+3. **Water index:** our earlier explanation was a guess → checked properly (above).
+4. **A bug in the shared scorer** (`src/metrics.py`): when choosing each model's cut-off, empty pixels (no value) were dropped only in one case; in the other, they were counted as "100 % sure: lake". **Fixed** (empty pixels are now always dropped) and a test added; all 24 scorer tests pass.
+5. **Journal corrections:** the cost figure, the "100+ photos" wording and two guesses written as facts were corrected.
+
+**Say it in the presentation:** "We had our work reviewed twice by an independent reviewer and fixed what it found: fairer folds, an honest cost figure, and a bug in the scoring code."

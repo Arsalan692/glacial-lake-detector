@@ -143,6 +143,9 @@
   <li>The independent review <span class="pill done">done</span></li>
   <li>Notebook 01: the setup check <span class="pill done">done</span></li>
   <li>Notebook 02: the pixel table <span class="pill done">done</span></li>
+  <li>Balancing the folds <span class="pill done">done</span></li>
+  <li>The water-index check <span class="pill done">done</span></li>
+  <li>Second review and a bug fix <span class="pill done">done</span></li>
   <li>What comes next <span class="pill next">next</span></li>
   <li>Presentation cheat sheet</li>
  </ol>
@@ -301,11 +304,13 @@
     <li>Study areas locked and independently reviewed</li>
     <li>Notebook 01 run: everything lines up</li>
     <li>Notebook 02 run: 32,384 pixels saved</li>
+    <li>Folds balanced: ~400 lakes each</li>
+    <li>Water-index check; scorer bug fixed</li>
    </ul>
   </div>
   <div class="box why"><span class="lbl">Still to do</span>
    <ul>
-    <li>Balance the folds; make Earth Engine cheaper for the tiles</li>
+    <li>Make Earth Engine cheaper for the tiles</li>
     <li>EDA, 6 ML models, SHAP (Ibad)</li>
     <li>Tiles and U-Net (Arsalan)</li>
     <li>Scoring all 7 models, lake change 2019 → 2025</li>
@@ -645,7 +650,7 @@
   <ul>
    <li><b>Slope:</b> lakes are almost flat (8°), the land around is steep (34°). Very clear.</li>
    <li><b>Radar:</b> lakes are darker (calm water reflects the radar away). Clear.</li>
-   <li><b>Water index:</b> only a small difference — snow and ice also score high on it, and many lakes here are murky or partly frozen.</li>
+   <li><b>Water index:</b> only a small difference — snow and ice also score high on it, and some lakes may be murky, frozen or only partly covered by a pixel (checked properly later — see section 13c).</li>
   </ul>
   So colour alone is not enough to find these lakes. That is exactly why the models also get <b>slope and radar</b>.
  </div>
@@ -705,7 +710,7 @@
  <div class="grid2">
   <div class="box res"><span class="lbl">Good news</span>
    <ul>
-    <li>Every area got exactly the planned mix — except east Gilgit, which has only <b>134</b> deep-shadow pixels in its glacier zone (we asked for 750). It is the smallest area, so this is a real shortage, not an error.</li>
+    <li>Every area got exactly the planned mix — except east Gilgit, which has only <b>134</b> deep-shadow pixels in its glacier zone (we asked for 750). It is the smallest area, so this is likely a real shortage, not an error.</li>
     <li>Half of every area is lake, as planned.</li>
     <li><b>Missing values are tiny:</b> 0.06 % of rows lack the optical clues (cloudy all season). Radar and height are never missing.</li>
    </ul>
@@ -723,12 +728,90 @@
    </svg>
   </div>
  </div>
- <div class="box warn"><span class="lbl">To fix before training the models</span>The folds are uneven: one fold holds 43 % of the training pixels. Before tuning (notebook 05), the blocks will be assigned to folds so that each fold gets a similar number of lakes, saved once in a shared table so the image tiles use the same folds.</div>
+ <div class="box res"><span class="lbl">Fixed the same day</span>The folds were uneven: one fold held 43 % of the training pixels. They were re-balanced right after this run — see the next section.</div>
  <h3>Two lessons learned</h3>
  <div class="grid2">
-  <div class="box warn"><span class="lbl">1 · Earth Engine quota</span>Sampling computed all 14 clues for every 10 m pixel of all five basins (~46,000 km², each pixel combining 100+ photos). That used up the free tier's <b>150 hours</b> of monthly computing, so Ibad's project is in <b>restricted mode</b> until it resets on 1 Dec. The next steps (EDA, models) don't need Earth Engine. Before the tiles are exported, the processing must be made much cheaper.</div>
+  <div class="box warn"><span class="lbl">1 · Earth Engine quota</span>Sampling computed all 14 clues for every 10 m pixel of all five basins (~46,000 km²; each area has 100+ photos in the season). The five exports used about <b>1,450 hours</b> of computing — almost <b>10×</b> the free tier's 150 hours a month — so Ibad's project is in <b>restricted mode</b> until it resets on 1 Dec. The next steps (EDA, models) don't need Earth Engine. Before the tiles are exported, the processing must be made much cheaper (clear photos only, one radar direction, one export per area cut locally, a small cost test first).</div>
   <div class="box warn"><span class="lbl">2 · Scattered files</span>The five exports started at the same moment, and Earth Engine created <b>four folders all called "gee_exports"</b>, scattering the files. We moved them into <code>glacial-lake-data/csv</code> and fixed the notebook: each area now exports to its own folder.</div>
  </div>
+</div>
+
+
+<!-- ======================= 13b. FOLDS ======================= -->
+<div class="page">
+ <div class="sec"><span class="num">13b</span><h2>Balancing the folds (done twice)</h2><span class="date">29 Nov · done ✓</span></div>
+ <div class="box what"><span class="lbl">Background</span>To pick each model's best settings, we practise inside the training land: it is cut into 20 km squares ("blocks"), the blocks go into 5 groups ("folds"), and each fold takes a turn as the practice test. Whole blocks always stay together, so the practice test is on land the model did not learn from.</div>
+ <div class="grid2">
+  <div class="box warn"><span class="lbl">First try: balance lake pixels</span>Random grouping put 43 % of the pixels in one fold, so we balanced on <b>lake pixels</b> (~2,000 per fold). The review found the flaw: a big lake has many pixels, a small lake few — so one block with big lakes made up <b>83 %</b> of one fold. That fold was really one valley.</div>
+  <div class="box res"><span class="lbl">Second try (final): balance lakes</span>Every lake counts <b>once</b>, big or small. We took the centre of each of the 2,118 training lakes, found its block, listed all 69 training blocks, and handed blocks out largest first to the fold with the fewest lakes.</div>
+ </div>
+ <svg viewBox="0 0 700 220" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI" font-size="11.5">
+  <text x="350" y="16" text-anchor="middle" font-weight="700" fill="#12355b" font-size="13">Lakes per fold (final) — and how much of each fold is its biggest block</text>
+  <line x1="40" y1="185" x2="680" y2="185" stroke="#12355b"/>
+  <g>
+   <rect x="80"  y="55"  width="70" height="130" fill="#cfe6f7"/><rect x="80"  y="55"  width="70" height="130" fill="#2a8fd0"/>
+   <text x="115" y="48" text-anchor="middle" font-weight="700">523</text><text x="115" y="202" text-anchor="middle">fold 0</text><text x="115" y="216" text-anchor="middle" fill="#c94040">100 % one block</text>
+   <rect x="205" y="86" width="70" height="99" fill="#cfe6f7"/><rect x="205" y="105" width="70" height="80" fill="#2a8fd0"/>
+   <text x="240" y="79" text-anchor="middle" font-weight="700">399</text><text x="240" y="202" text-anchor="middle">fold 1</text><text x="240" y="216" text-anchor="middle" fill="#c94040">81 %</text>
+   <rect x="330" y="86" width="70" height="99" fill="#cfe6f7"/><rect x="330" y="118" width="70" height="67" fill="#2a8fd0"/>
+   <text x="365" y="79" text-anchor="middle" font-weight="700">398</text><text x="365" y="202" text-anchor="middle">fold 2</text><text x="365" y="216" text-anchor="middle" fill="#e07b1a">68 %</text>
+   <rect x="455" y="86" width="70" height="99" fill="#cfe6f7"/><rect x="455" y="134" width="70" height="51" fill="#2a8fd0"/>
+   <text x="490" y="79" text-anchor="middle" font-weight="700">399</text><text x="490" y="202" text-anchor="middle">fold 3</text><text x="490" y="216" text-anchor="middle" fill="#e07b1a">52 %</text>
+   <rect x="580" y="86" width="70" height="99" fill="#cfe6f7"/><rect x="580" y="153" width="70" height="32" fill="#2a8fd0"/>
+   <text x="615" y="79" text-anchor="middle" font-weight="700">399</text><text x="615" y="202" text-anchor="middle">fold 4</text><text x="615" y="216" text-anchor="middle" fill="#2e9a4f">32 %</text>
+  </g>
+  <rect x="40" y="26" width="12" height="12" fill="#2a8fd0"/><text x="56" y="36">lakes from the fold's biggest block</text>
+  <rect x="270" y="26" width="12" height="12" fill="#cfe6f7"/><text x="286" y="36">lakes from its other blocks</text>
+ </svg>
+ <div class="box why"><span class="lbl">An honest finding: lakes are clustered</span>Just <b>4 blocks hold 62 %</b> of all training lakes (523, 322, 270 and 207). The biggest one (around Batura/Passu) has more lakes than a fair share for a fold, so that fold is that block. We tested smaller 10 km blocks: the densest still has 359 lakes — so smaller blocks don't fix it, and would weaken the protection against "peeking". <b>So:</b> no model is ever tuned on a single fold (the U-Net validates on two folds together), and we report scores per fold.</div>
+ <div class="box say"><span class="lbl">Say it in the presentation</span>“We kept whole 20 km blocks together and spread them so every fold has about 400 lakes. Lakes cluster strongly — four blocks hold 62 % of them — so we never tune on a single fold.”</div>
+</div>
+
+<!-- ======================= 13c. WATER INDEX ======================= -->
+<div class="page">
+ <div class="sec"><span class="num">13c</span><h2>The water-index check</h2><span class="date">29 Nov · done ✓</span></div>
+ <div class="box what"><span class="lbl">Background</span>The water index (MNDWI) is a number from −1 to +1. Clear water usually scores above +0.2. Near Passu, lake pixels averaged only 0.06 — suspicious. Instead of guessing, we checked all 16,500 lake pixels in the pixel table, area by area.</div>
+ <svg viewBox="0 0 700 200" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI" font-size="12">
+  <text x="350" y="16" text-anchor="middle" font-weight="700" fill="#12355b" font-size="13">Median water index of lake pixels, by area</text>
+  <line x1="170" y1="28" x2="170" y2="180" stroke="#12355b"/>
+  <line x1="246" y1="28" x2="246" y2="180" stroke="#2e9a4f" stroke-dasharray="4 4"/><text x="250" y="190" fill="#2e9a4f" font-size="10.5">0.2 = clear water starts</text>
+  <text x="0" y="50">Chitral (Exam B)</text><rect x="170" y="38" width="239" height="18" fill="#7b4fa0"/><text x="415" y="52" font-weight="700">0.63</text>
+  <text x="0" y="80">East Gilgit (train)</text><rect x="170" y="68" width="122" height="18" fill="#f29a2e"/><text x="298" y="82">0.32</text>
+  <text x="0" y="110">West Gilgit (middle)</text><rect x="170" y="98" width="76" height="18" fill="#8b5a2b"/><text x="252" y="112">0.20</text>
+  <text x="0" y="140">Hunza (train)</text><rect x="170" y="128" width="46" height="18" fill="#e0403a"/><text x="222" y="142" font-weight="700">0.12</text>
+  <text x="0" y="170">Shigar (Exam A)</text><rect x="170" y="158" width="42" height="18" fill="#2e9a4f"/><text x="218" y="172" font-weight="700">0.11</text>
+ </svg>
+ <table class="keep">
+  <tr><th>Kind of pixel</th><th class="num">Water index</th><th class="num">Near-infrared (B8)</th><th class="num">Radar VV</th></tr>
+  <tr><td>Lake</td><td class="num">0.21</td><td class="num"><b>0.08</b></td><td class="num">−13.5 dB</td></tr>
+  <tr><td>Ice / snow</td><td class="num" style="color:#c94040;font-weight:700">0.81</td><td class="num">0.51</td><td class="num">−9.1 dB</td></tr>
+  <tr><td>Shadow</td><td class="num">0.14</td><td class="num">0.15</td><td class="num" style="color:#c94040;font-weight:700">−14.3 dB</td></tr>
+  <tr><td>Other land</td><td class="num">−0.17</td><td class="num">0.19</td><td class="num">−7.7 dB</td></tr>
+ </table>
+ <div class="box res"><span class="lbl">What it means</span>
+  <ul>
+   <li><b>The labels are fine:</b> lake pixels are very dark in near-infrared (0.08), as water should be.</li>
+   <li><b>Lakes look different in different ranges:</b> Chitral's lakes look like clear water (0.63); Hunza's and Shigar's much less (0.11–0.12). Likely (not yet verified): many Karakoram lakes are small, murky ponds on debris-covered glaciers, and some freeze in October. This is itself a reason a Karakoram-trained detector may behave differently in the Hindu Kush — exactly our research question.</li>
+   <li><b>No single clue is enough:</b> snow scores <i>higher</i> than lakes on the water index, and shadows are as dark as lakes on radar. Only the combination separates them — that's why the models get all 14 clues.</li>
+  </ul>
+ </div>
+ <div class="box warn"><span class="lbl">Still open</span>About 30 % of lake pixels have a water index below 0 (frozen, murky, half-water edge pixels or tiny ponds). A check by month (August vs October) is planned together with the cheaper Earth Engine recipe.</div>
+ <div class="box say"><span class="lbl">Say it in the presentation</span>“Lakes don't look the same in every range — Chitral's look like clear water, Hunza's much less — and no single clue separates lakes from snow and shadow, so the models use all 14.”</div>
+</div>
+
+<!-- ======================= 13d. REVIEW 2 ======================= -->
+<div class="page">
+ <div class="sec"><span class="num">13d</span><h2>Second review and a scoring bug fix</h2><span class="date">29 Nov</span></div>
+ <div class="box what"><span class="lbl">What</span>Before committing, we asked the AI reviewer to check everything again and to think independently.</div>
+ <table>
+  <tr><th>What the reviewer found</th><th>What we did</th></tr>
+  <tr><td>Folds balanced on the wrong measure (lake pixels): one fold was 83 % one block.</td><td>Redone by number of lakes (section 13b).</td></tr>
+  <tr><td>Earth Engine cost: ~1,450 hours used, ~10× the allowance; the tile plan would cost ~7× Arsalan's allowance.</td><td>No tile export until the recipe is cheaper and a small cost test is done (to agree with Arsalan).</td></tr>
+  <tr><td>The low water index was explained with a guess.</td><td>Checked on all lake pixels (section 13c).</td></tr>
+  <tr><td><b>Bug in the shared scorer:</b> when choosing a model's cut-off, empty pixels (no value) were sometimes counted as "100 % sure: lake".</td><td><b>Fixed</b> — empty pixels are now always dropped. A test was added; all 24 scorer tests pass.</td></tr>
+  <tr><td>The journal overstated the cost figure and stated two guesses as facts.</td><td>Corrected.</td></tr>
+ </table>
+ <div class="box say"><span class="lbl">Say it in the presentation</span>“We had our work reviewed twice by an independent reviewer and fixed what it found: fairer folds, an honest cost figure, and a bug in the scoring code.”</div>
 </div>
 
 <!-- ======================= 14. NEXT ======================= -->
@@ -736,7 +819,7 @@
  <div class="sec"><span class="num">14</span><h2>What comes next</h2></div>
  <table>
   <tr><th>When</th><th>Ibad (machine learning)</th><th>Arsalan (deep learning)</th></tr>
-  <tr><td><b>29 Nov</b></td><td>✓ Notebook 02 done → <code>pixels_2020.csv</code> (32,384 pixels)<br>Balance the folds</td><td>Make Earth Engine cheaper, then the tile pilot (20 per area), then Shigar + Chitral tiles</td></tr>
+  <tr><td><b>29 Nov</b></td><td>✓ Notebook 02 done → <code>pixels_2020.csv</code> (32,384 pixels)<br>✓ Folds balanced by lake count</td><td>Make Earth Engine cheaper, then the tile pilot (20 per area), then Shigar + Chitral tiles</td></tr>
   <tr><td><b>30 Nov</b></td><td>Notebook 04: EDA + cleaning (missing values, outliers, scaling)<br>Notebook 05: tune 6 models, feature test, SHAP charts</td><td>Training tiles, U-Net (7 runs)</td></tr>
   <tr><td><b>30 Nov evening</b></td><td>Notebook 06: predict the test tiles</td><td>Notebook 08: score all 7 models</td></tr>
   <tr><td><b>1 Dec</b></td><td>Notebook 09: lake change 2019 → 2025 + watch list of fast-growing lakes</td><td>Final tables and figures</td></tr>
@@ -766,6 +849,8 @@
  <div class="quote"><b>Study areas.</b> We train on Hunza and eastern Gilgit, then test on Shigar (same range), western Gilgit (in between) and Chitral (new range), using whole river basins.</div>
  <div class="quote"><b>Review.</b> We report lake detection and false alarms per km², because F1 alone is unfair to areas with few lakes.</div>
  <div class="quote"><b>Checks.</b> The labels line up with the images; data from 2019 is about 10× richer, so the change study is 2019 → 2025; lakes are flat and dark on radar, while colour alone is less clear.</div>
+ <div class="quote"><b>Folds.</b> Whole 20 km blocks stay together, spread so every fold has about 400 lakes; lakes cluster, so we never tune on one fold.</div>
+ <div class="quote"><b>Water index.</b> Lakes look different in different ranges, and no single clue separates lakes from snow and shadow — so the models use all 14.</div>
  <div class="quote"><b>Sampling.</b> 32,384 pixels — half lakes, half look-alikes — so the models learn the hard cases; only 0.06 % of values were missing.</div>
  <div class="box why" style="margin-top:14px"><span class="lbl">Likely examiner questions</span>
   <ul>

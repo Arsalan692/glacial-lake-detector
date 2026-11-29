@@ -144,8 +144,11 @@ class ThresholdSearch:
     def update(self, prob, label, mask=None):
         prob = np.asarray(prob, dtype=float)
         label = np.asarray(label)
-        if mask is None:
-            mask = np.isfinite(prob) & np.isfinite(label.astype(float))
+        # Empty pixels (NaN probability or label) are ALWAYS dropped, also when the
+        # caller passes its own mask; otherwise a NaN probability would land in the
+        # top bin and count as a confident "lake" (fix 29 Nov, review #2).
+        valid = np.isfinite(prob) & np.isfinite(label.astype(float))
+        mask = valid if mask is None else (np.asarray(mask, dtype=bool) & valid)
         p = np.clip(prob[mask], 0.0, 1.0)
         t = label[mask] == 1
         # bin i holds edges[i] <= p < edges[i+1], so "p >= threshold edges[i]"

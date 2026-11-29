@@ -1,6 +1,6 @@
-fold,training_pixels
-0,2077
-1,3114
-2,8310
-3,3834
-4,2049
+fold,pixels_random_hash,lakes_final,blocks_final,biggest_block_share_final,pixels_final,lake_pixels_final
+0,2077,523,14,1.00,3542,1661
+1,3114,399,14,0.81,3480,1777
+2,8310,398,14,0.68,3837,1963
+3,3834,399,14,0.52,4518,2367
+4,2049,399,13,0.32,4007,2232

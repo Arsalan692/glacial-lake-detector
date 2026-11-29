@@ -299,17 +299,35 @@ def count_images(region, start, end):
     })
 
 
-def assign_folds(block_ids, n_folds=None, seed=None):
+def load_fold_table(path=None):
+    """The shared, balanced block -> fold table (src/block_folds.csv) as a dict.
+
+    Made once from the pixel table so every fold gets about the same number of
+    lake pixels (see src/make_block_folds.py). Returns {} if the file is missing.
+    """
+    path = path or config.FOLD_TABLE
+    try:
+        with open(path, encoding="utf-8") as f:
+            rows = [line.strip() for line in f if line.strip() and not line.startswith("#")]
+    except FileNotFoundError:
+        return {}
+    return {int(b): int(k) for b, k in (r.split(",") for r in rows[1:])}
+
+
+def assign_folds(block_ids, n_folds=None, seed=None, use_table=True):
     """Give every block a fold number 0..n_folds-1 (pure Python, no GEE).
 
-    A block's fold depends only on its own id and the seed, never on which
-    other blocks are in the list. So the pixel CSV (Ibad) and the tile index
-    (Arsalan) always put the same block in the same fold.
-    Returns an array of folds, one per input row.
+    1. Blocks listed in the shared fold table (src/block_folds.csv) get their
+       balanced fold from it.
+    2. Any other block gets a fold from a fixed hash of its own id and the seed.
+    Either way, a block's fold never depends on which other blocks are in the
+    list, so the pixel table (Ibad) and the tile index (Arsalan) always put the
+    same block in the same fold. Returns an array, one fold per input row.
     """
     n_folds = n_folds or config.N_FOLDS
     seed = config.SEED if seed is None else seed
     block_ids = np.asarray(block_ids, dtype=np.int64)
-    fold_of = {b: int(np.random.default_rng([seed, int(b)]).integers(n_folds))
+    table = load_fold_table() if use_table else {}
+    fold_of = {b: table.get(int(b), int(np.random.default_rng([seed, int(b)]).integers(n_folds)))
                for b in np.unique(block_ids)}
     return np.array([fold_of[b] for b in block_ids])

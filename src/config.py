@@ -130,6 +130,8 @@ FEATURE_SETS = {
 BLOCK_SIZE_M = 20480          # = 8 x 8 tiles; big blocks so neighbouring land rarely sits in different folds
 N_FOLDS = 5
 SEED = 42
+# Balanced block -> fold table (made 29 Nov from the pixel table; see src/make_block_folds.py)
+FOLD_TABLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "block_folds.csv")
 N_PIXELS = 30000              # pixel table size, half lake / half not lake
 
 # ---------------------------------------------------------------------------
