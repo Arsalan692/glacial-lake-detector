@@ -17,8 +17,8 @@ The step-by-step plan for Arsalan's part of the team plan ([IMPLEMENTATION_PLAN.
 |---|---|---|---|
 | 0 | Setup and access | Arsalan + Claude | ✅ done |
 | 1 | Shared scorer `src/metrics.py` | Claude | 🟡 code + tests pushed; notebook 08 skeleton left |
-| 2 | Tile code `src/tiles.py` | Claude | ⬜ |
-| 3 | Pilot: 20 tiles per area | Arsalan (Colab) | ⬜ |
+| 2 | Tile code `src/tiles.py` | Claude | ✅ done (real tiles tested 29 Nov) |
+| 3 | Pilot: 20 tiles per area | Arsalan (Colab) | 🔒 waiting: Earth Engine quota plan agreed with Ibad |
 | 4 | Full 2020 tile export | Arsalan (Colab) | ⬜ |
 | 5 | U-Net code `src/dataset.py`, `src/unet.py` | Claude | ⬜ |
 | 6 | U-Net experiments (7 runs) | Arsalan (Colab GPU) | ⬜ |
@@ -84,28 +84,36 @@ Why Colab: tiles must land on the shared Google Drive for Ibad, and the U-Net ne
 
 ---
 
-## Phase 2 — Tile code `src/tiles.py` ⬜ NOT STARTED
+## Phase 2 — Tile code `src/tiles.py` ✅ DONE (29 Nov)
 
 **Goal:** code that turns an area into 256 × 256 GeoTIFF tiles on Drive, exactly as the contract in team plan 3.7 says.
 
-- [ ] **Grid:** `region.coveringGrid(ee.Projection(CRS).atScale(2560))`. `col = floor(x_min / 2560)`, `row = floor(y_min / 2560)`, `tile_id = f"{area}_{col}_{row}"`.
-- [ ] **Which cells:** keep a cell only if its **centre** is inside `F.scoring_region(area)` (test areas lose a 5,120 m border gap) **and** it touches `F.glacier_zone(area)` (within 2 km of a GLIMS glacier). No lake labels in this rule.
-- [ ] **Exactly 256 × 256:** download with `crs_transform = [10, 0, x_min, 0, -10, y_max]` and `dimensions = "256x256"` (region + scale can give 255 or 257 pixels).
-- [ ] **Bands:** the 17 contract bands only (14 features, `label`, `sample_type`, `block_id`) as float.
-- [ ] **Robust downloads:** 8 threads, retries, skip tiles that already exist (a Colab disconnect just resumes), check shape and band count after each download; compress (DEFLATE).
-- [ ] **`index.csv`:** `tile_id, area, col, row, block_id, fold, n_valid, n_lake`. `block_id` from col/row (20,480 m blocks = 8 × 8 tiles) and checked against the `block_id` band. `fold` from `F.assign_folds` for training areas, −1 for test areas.
-- [ ] **`results/threshold_tiles.csv`:** 120 training tiles per fold, seed 42 (team plan 3.8).
-- [ ] **Change years:** same code with `with_labels=False` → 14 bands into `tiles/<year>/`.
-- [ ] Laptop tests (`tests/test_tiles.py`) for the grid maths, tile ids, block ids and the index; one real tile from Earth Engine on a tiny area.
+- [x] **Grid:** `region.coveringGrid(ee.Projection(CRS).atScale(2560))`. `col = floor(x_min / 2560)`, `row = floor(y_min / 2560)`, `tile_id = f"{area}_{col}_{row}"`.
+- [x] **Which cells:** keep a cell only if its **centre** is inside `F.scoring_region(area)` (test areas lose a 5,120 m border gap) **and** it touches `F.glacier_zone(area)` (within 2 km of a GLIMS glacier). No lake labels in this rule.
+- [x] **Exactly 256 × 256:** download with `crs_transform = [10, 0, x_min, 0, -10, y_max]` and `dimensions = "256x256"` (region + scale can give 255 or 257 pixels).
+- [x] **Bands:** the 17 contract bands only (14 features, `label`, `sample_type`, `block_id`) as float.
+- [x] **Robust downloads:** 8 threads, retries, skip tiles that already exist (a Colab disconnect just resumes), check shape and band count after each download; compress (DEFLATE).
+- [x] **`index.csv`:** `tile_id, area, col, row, block_id, fold, n_valid, n_lake`. `block_id` from col/row (20,480 m blocks = 8 × 8 tiles) and checked against the `block_id` band. `fold` from `F.assign_folds` for training areas, −1 for test areas.
+- [x] **`results/threshold_tiles.csv`:** 120 training tiles per fold, seed 42 (team plan 3.8).
+- [x] **Change years:** same code with `with_labels=False` → 14 bands into `tiles/<year>/`.
+- [x] Laptop tests (`tests/test_tiles.py`) for the grid maths, tile ids, block ids and the index; one real tile from Earth Engine on a tiny area.
 
-**Needs:** a one-time Earth Engine login on the laptop for the small real-tile test.
-**Done when:** one real tile opens with 17 correct bands, exactly 256 × 256, in the right place on the map.
+**Result (29 Nov):** 3 real Shigar tiles downloaded and checked (`shigar_229_1551`: 17 bands, 256 × 256, on the grid, values sensible, lake outlines sit on the ponds). 16 laptop tests in `tests/test_tiles.py`.
+
+**Speed / quota fix found on the way:** rebuilding the area outline (merge basins, 5 km buffer, cut the gap) and the glacier zone inside *every* tile request made one tile hang for 14+ minutes. `prepare_area()` now computes both **once per area** (outline as coordinates, zone as a small 100 m map, both cached on Drive in `tiles/areas/`). A tile then takes **~3 s**. Same definitions as `features.py`, so tiles still match Ibad's pixel table.
+
+**Glacier-zone check (29 Nov, share of labelled lakes inside the zone):** 2 km zone: Hunza 99 %, Shigar 99 %, Chitral 89 %, west Gilgit 80 %, east Gilgit 59 %. A 5 km zone: Chitral 99 %, west Gilgit 98 %, east Gilgit 73 %. Attabad Lake (3.9 km², labelled as a lake) is outside the zone. Decision on the zone width is Ibad's (`config.ZONE_BUFFER_M`).
+
+**Scoring only inside the zone:** `SCORE_ONLY_IN_ZONE = True` in `tiles.py` sets `label` and `sample_type` to empty outside the glacier zone, so models are scored (and the U-Net trained) on the same land as Ibad's pixel table; the 14 features stay, so the U-Net still sees the surroundings. To be confirmed with Ibad.
+
+**Laptop setup:** Earth Engine login done (`arsalanshafiq692@gmail.com`); a certificate fix in `.venv` (Windows certificate store via `truststore`) because antivirus HTTPS scanning blocked Python.
+**Done when (✅ met):** one real tile opens with 17 correct bands, exactly 256 × 256, in the right place on the map.
 
 ---
 
-## Phase 3 — Pilot: 20 tiles per area ⬜ NOT STARTED
+## Phase 3 — Pilot: 20 tiles per area 🔒 WAITING (Earth Engine quota)
 
-**Goal:** catch mistakes before the big download (agreed with Ibad, 28 Nov).
+**Goal:** catch mistakes before the big download (agreed with Ibad, 28 Nov), and **measure the Earth Engine cost per tile** so we know whether the full export fits the free quota (Ibad's project used its whole monthly quota on the pixel table on 29 Nov).
 
 - [ ] `notebooks/03_tile_export.ipynb`: export **20 tiles per area**.
 - [ ] Check shape, band order and value ranges (reflectance 0–1, elevation ~2,500–7,000 m, VV about −10 to −25 dB) and the share of empty pixels.
@@ -150,8 +158,8 @@ Why Colab: tiles must land on the shared Google Drive for Ibad, and the U-Net ne
 
 **Goal:** a tuned U-Net and its predictions, chosen as honestly as the ML models (team plan 6.3).
 
-- [ ] **Tune (3 runs):** learning rate {1e-4, 3e-4, 1e-3}, batch size 16, fold 0 as validation. Pick the best by validation F1.
-- [ ] **Cross-validate (3 runs):** best setting on 3 folds (grouped from the 5 block folds; say so in the paper).
+- [ ] **Tune (3 runs):** learning rate {1e-4, 3e-4, 1e-3}, batch size 16, validating on **two folds together** (e.g. folds 1 + 3), never a single fold — the balanced folds are clustered (team plan 3.4, 29 Nov). Pick the best by validation F1.
+- [ ] **Cross-validate (3 runs):** best setting on 3 folds (grouped from the 5 balanced block folds in `src/block_folds.csv`; report scores per fold; say so in the paper).
 - [ ] **Threshold:** the 3 CV models predict their held-out threshold-sample tiles; pooled; best-F1 cut-off with `metrics.ThresholdSearch` → `results/thresholds.csv`. Never chosen on test areas.
 - [ ] **Final model (1 run):** all training tiles, epochs = average best epoch from CV → `models/unet_best.pt`.
 - [ ] **Predict** Shigar and Chitral (then west Gilgit) → `predictions/unet/<area>/<tile_id>.tif`.
