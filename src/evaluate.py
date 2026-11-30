@@ -7,12 +7,11 @@ Fairness rules
 - Every model is scored on exactly the same pixels: the scored land of each test tile.
   A pixel a model left empty (255) counts as "not lake".
 - A model without a prediction for EVERY tile of an area is not scored there.
-- Wrong labels: every score is computed for three label versions, so that nobody can say
+- Wrong labels: every score is computed for two label versions, so that nobody can say
   we picked the one that looks nicest:
       original   HKH-PK-2020 as published
-      agreed     without src/label_exclusions.json (team decision)
-      proposed   also without src/label_exclusions_proposed.json (terrain and image scan of
-                 all labels in all test areas, 30 Nov)
+      agreed     without the 8 outlines of src/label_exclusions.json (team decision of 30 Nov,
+                 made before any tile score was seen)
 """
 
 from __future__ import annotations
@@ -24,18 +23,16 @@ import numpy as np
 import pandas as pd
 
 from src import config, metrics as M
-from src.dataset import EXCLUSIONS_FILE, exclusion_mask, load_exclusions
+from src.dataset import exclusion_mask, load_exclusions
 from src.tiles import tile_block_id, tile_path
 
 PX = config.TILE_SIZE
 IGNORE = 255
-PROPOSED_FILE = EXCLUSIONS_FILE.replace(".json", "_proposed.json")
-VERSIONS = ("original", "agreed", "proposed")
+VERSIONS = ("original", "agreed")
 
 
 def exclusions_of(version):
-    agreed = load_exclusions()
-    return {"original": [], "agreed": agreed, "proposed": agreed + load_exclusions(PROPOSED_FILE)}[version]
+    return {"original": [], "agreed": load_exclusions()}[version]
 
 
 # ---------------------------------------------------------------------------
@@ -79,7 +76,7 @@ def load_truth(index, area, tiles_dir=None, year=None, threads=16):
 
 
 def has_all_predictions(model, truth, pred_dir=None):
-    folder = os.path.join(pred_dir or config.PRED_DIR, model, truth.area)
+    folder = os.path.join(pred_dir or config.PRED_DIR, config.pred_folder(model), truth.area)
     have = set(os.listdir(folder)) if os.path.isdir(folder) else set()
     missing = [t for t in truth.rows["tile_id"] if f"{t}.tif" not in have]
     return not missing, missing
@@ -89,7 +86,7 @@ def load_predictions(model, truth, pred_dir=None, threads=16):
     import rasterio
     from src.tiles import cell_transform
 
-    folder = os.path.join(pred_dir or config.PRED_DIR, model, truth.area)
+    folder = os.path.join(pred_dir or config.PRED_DIR, config.pred_folder(model), truth.area)
     out = np.empty(truth.label.shape, dtype=np.uint8)
 
     def one(k):

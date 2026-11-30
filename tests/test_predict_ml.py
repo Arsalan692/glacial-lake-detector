@@ -72,6 +72,25 @@ def test_predictions_have_the_unet_format_and_resume(setup):
     assert PM.predict_area(model, str(path), 0.6, index, "shigar", out, tiles_dir=str(tmp / "tiles"), verbose=False) == 2
 
 
+def test_scored_only_gives_the_same_answer_on_every_scored_pixel(setup):
+    import joblib
+    model, index, tmp = setup
+    path = tmp / "m.pkl"
+    joblib.dump(model, path)
+    for r in index.itertuples():                                   # give the tiles a zone: rows 200+ are outside
+        arr = fake_tile(int(r.col) % 7)
+        arr[14:16, 200:] = np.nan
+        T.write_geotiff(T.tile_path(str(tmp / "tiles"), 2020, "shigar", r.tile_id), arr, r.col, r.row)
+    got = {}
+    for flag in (False, True):
+        out = str(tmp / f"pred{flag}")
+        PM.predict_area(model, str(path), 0.5, index, "shigar", out, tiles_dir=str(tmp / "tiles"), verbose=False, scored_only=flag)
+        with rasterio.open(os.path.join(out, "shigar", f"{index.tile_id[0]}.tif")) as src:
+            got[flag] = src.read(1)
+    assert (got[True][:200] == got[False][:200]).all()
+    assert (got[True][200:] == 255).all() and (got[False][200:, :250] != 255).all()
+
+
 def test_threshold_uses_only_the_fold_model_that_never_saw_the_fold(setup):
     model, index, tmp = setup
     train = index.assign(area="hunza", fold=[0, 1])

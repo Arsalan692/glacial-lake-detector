@@ -22,7 +22,7 @@ The step-by-step plan for Arsalan's part of the team plan ([IMPLEMENTATION_PLAN.
 | 4 | Full 2020 tile export | Arsalan (Colab) | ✅ 5,391 of 5,391 tiles (30 Nov); Ibad to confirm he can read them |
 | 5 | U-Net code `src/dataset.py`, `src/unet.py` | Claude | ✅ done (30 Nov, laptop only; GPU first used in Phase 6) |
 | 6 | U-Net experiments (7 runs) | Arsalan (Colab GPU) | ✅ done (30 Nov) |
-| 7 | Change-year tiles (2019, 2025) | Arsalan (Colab) | 🟡 notebook 03b written and tested on the laptop; Colab run left |
+| 7 | Change-year tiles (2019, 2025) | Arsalan (Colab) | ✅ 10,782 of 10,782 tiles (30 Nov) |
 | 8 | Score every model, figures | Arsalan + Claude | 🟡 notebook 08 written and tested on fake predictions; needs Ibad's predictions |
 | 9 | Paper sections and slides | Claude drafts, Arsalan edits | ⬜ |
 
@@ -236,11 +236,11 @@ Why Colab: tiles must land on the shared Google Drive for Ibad, and the U-Net ne
 
 ---
 
-## Phase 7 — Change-year tiles (2019, 2025) 🟡 IN PROGRESS (30 Nov, `notebooks/03b_change_tiles.ipynb`)
+## Phase 7 — Change-year tiles (2019, 2025) ✅ DONE (30 Nov, 10,782 of 10,782 tiles, `notebooks/03b_change_tiles.ipynb`)
 
 **Goal:** tiles for Ibad's lake-change maps.
 
-- [ ] Same tile code with `with_labels=False` (14 bands) for 2019 and 2025 → `tiles/2019/`, `tiles/2025/`.
+- [x] Same tile code with `with_labels=False` (14 bands) for 2019 and 2025 → `tiles/2019/`, `tiles/2025/`.
 - [ ] If the U-Net is the best model in Chitral, run it on these tiles for Ibad.
 
 **Done when:** both years' tiles are on Drive and Ibad can read them.
@@ -260,7 +260,8 @@ Why Colab: tiles must land on the shared Google Drive for Ibad, and the U-Net ne
 **Done when:** the results CSVs and figures are in `results/` and `figures/` and pushed.
 
 **Built 30 Nov:** `src/evaluate.py`, `notebooks/08_evaluate_compare.ipynb`, tested on fake predictions only. **Fixed before any tile score was seen:**
-- Three label versions are always reported: original, agreed (`label_exclusions.json`), proposed (also `label_exclusions_proposed.json`: Shigar 4232, 4246, 4247, 4248, 5538, Chitral 701, west Gilgit 7075; test areas only). Waiting for Ibad's answer on which one is the headline.
+- Two label versions are always reported: original and agreed (`label_exclusions.json`, 8 outlines in the test areas; Ibad agreed 30 Nov).
+- **Cut-off search extended (30 Nov):** the search could not choose a cut-off above 0.995; XGBoost and LightGBM were stuck there (F1 0.56 and 0.50 on the 600 training tiles). It now also tries 80 finer cut-offs above 0.995. Cut-offs are chosen on training tiles only. Notebook 06 was changed to write everything of this second run under `_v2` names; the first run is not used.
 - All models are scored on the same pixels (an empty prediction counts as "not lake"); incomplete models are left out, never scored partly.
 - U-Net is compared with XGBoost (best tree model in notebook 05's cross-validation).
 - Example tiles are picked by a fixed rule (most lake pixels, median lake pixels).

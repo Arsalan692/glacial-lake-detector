@@ -109,12 +109,16 @@ def choose_threshold(fold_models, threshold_tiles, index, tiles_dir=None, year=N
             prob = predict_tiles_proba(model, arrs, masks)
             ts.update(prob, np.stack(labels), np.stack(masks))
     thr, f1 = ts.best()
-    return {"threshold": thr, "f1": f1, "n_lake_px": int(ts.pos.sum()), "n_px": int(ts.pos.sum() + ts.neg.sum())}
+    return {"threshold": thr, "f1": f1, "n_lake_px": int(ts.pos.sum()), "n_px": int(ts.pos.sum() + ts.neg.sum()),
+            "at_limit": bool(thr >= ts.highest)}
 
 
 def predict_area(model, model_path, threshold, index, area, out_dir, tiles_dir=None, year=None,
-                 batch=8, threads=8, verbose=True):
-    """Write the predictions of one area (resumable; never mixes two models or cut-offs)."""
+                 batch=8, threads=8, verbose=True, scored_only=False):
+    """Write the predictions of one area (resumable; never mixes two models or cut-offs).
+
+    scored_only: predict only pixels that have a label (inside the 2 km glacier zone); all others
+    become 255. Notebook 08 never looks at them, so no score changes, and it saves about 20 % time."""
     from src import unet as U                      # torch is only imported inside its functions
     from src.tiles import tile_path
 
@@ -124,6 +128,8 @@ def predict_area(model, model_path, threshold, index, area, out_dir, tiles_dir=N
     os.makedirs(folder, exist_ok=True)
     with open(model_path, "rb") as fh:
         stamp = {"model": hashlib.sha256(fh.read()).hexdigest(), "threshold": float(threshold), "year": int(year)}
+    if scored_only:
+        stamp["scored_only"] = True
     info = os.path.join(folder, "run_info.json")
     same = False
     if os.path.exists(info):
@@ -140,10 +146,14 @@ def predict_area(model, model_path, threshold, index, area, out_dir, tiles_dir=N
     t0 = time.time()
     for n, part in enumerate(_batches(rows, batch), start=1):
         arrs = _read_many([tile_path(tiles_dir, year, area, r.tile_id) for r in part], threads)
-        probs = predict_tiles_proba(model, arrs)
-        for r, p, a in zip(part, probs, arrs):
+        only = [np.isfinite(a[N_FEAT]) for a in arrs] if scored_only else None
+        probs = predict_tiles_proba(model, arrs, only)
+        for k, (r, p, a) in enumerate(zip(part, probs, arrs)):
             p = np.where(np.isfinite(p), p, 0.0)
-            U.write_prediction(os.path.join(folder, f"{r.tile_id}.tif"), U.mask_from_proba(p, a, threshold), r.col, r.row)
+            out = U.mask_from_proba(p, a, threshold)
+            if scored_only:
+                out[~only[k]] = 255
+            U.write_prediction(os.path.join(folder, f"{r.tile_id}.tif"), out, r.col, r.row)
         done = min(n * batch, len(rows))
         if verbose and (n % 25 == 0 or done == len(rows)):
             rate = done / max(time.time() - t0, 1e-9)

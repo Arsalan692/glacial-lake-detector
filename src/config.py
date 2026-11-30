@@ -155,4 +155,10 @@ STATS_DIR = f"{DRIVE_ROOT}/stats"
 # ---------------------------------------------------------------------------
 MODELS = ["logreg", "otsu", "rf", "xgb", "lgbm", "svm", "unet"]
 PRED_DIR = f"{DRIVE_ROOT}/predictions"
+
+
+def pred_folder(model):
+    """Folder name of a model's predictions. The ML models were predicted again on 30 Nov with the finer
+    cut-off search; "<model>" without _v2 is the first try (cut-off could not exceed 0.995): not used."""
+    return model if model == "unet" else f"{model}_v2"
 LAKE_SIZE_BINS_M2 = [0, 5400, 20000, 100000, float("inf")]  # tiny, small, medium, large

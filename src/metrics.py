@@ -135,11 +135,24 @@ class ThresholdSearch:
         thr, f1 = ts.best()
     """
 
-    def __init__(self, n_bins=200):
-        self.n_bins = n_bins
-        self.edges = np.linspace(0.0, 1.0, n_bins + 1)
-        self.pos = np.zeros(n_bins, dtype=np.int64)
-        self.neg = np.zeros(n_bins, dtype=np.int64)
+    def __init__(self, n_bins=200, n_top=80):
+        # Even steps, plus n_top ever finer steps above the last one (0.995 ... 0.9999995).
+        # Models trained on a 50/50 table are so sure of themselves that on real land, where
+        # lakes are rare, the best cut-off can lie above 0.995 (fix 30 Nov: XGBoost and LightGBM
+        # were stuck at 0.995). Only new candidates were added; no old one was moved.
+        # The new ones are exact in 32 bits, like the probabilities they are compared with.
+        even = np.linspace(0.0, 1.0, n_bins + 1)
+        top = 1.0 - (1.0 / n_bins) * 10.0 ** (-np.arange(1, n_top + 1) / 20.0)
+        top = np.unique(top.astype(np.float32)).astype(float)
+        self.edges = np.concatenate([even[:-1], top[(top > even[-2]) & (top < 1.0)], [1.0]])
+        self.n_bins = len(self.edges) - 1
+        self.pos = np.zeros(self.n_bins, dtype=np.int64)
+        self.neg = np.zeros(self.n_bins, dtype=np.int64)
+
+    @property
+    def highest(self):
+        """The highest cut-off that can be chosen; a best cut-off equal to it may be stuck there."""
+        return float(self.edges[-2])
 
     def update(self, prob, label, mask=None):
         prob = np.asarray(prob, dtype=float)

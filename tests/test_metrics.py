@@ -211,6 +211,29 @@ def test_threshold_search_matches_direct_f1():
     assert f1[i] == pytest.approx(direct)
 
 
+def test_threshold_search_finds_cutoffs_above_0995_and_keeps_all_old_ones():
+    rng = np.random.default_rng(0)
+    sig = lambda z: 1 / (1 + np.exp(-z))
+    prob = np.r_[sig(rng.normal(-6, 3.6, 400_000)), sig(rng.normal(9, 2.5, 500))].astype(np.float32)
+    label = np.r_[np.zeros(400_000), np.ones(500)]
+    ts = M.ThresholdSearch()
+    ts.update(prob, label)
+    thr, f1 = ts.best()
+    order = np.argsort(-prob, kind="stable")
+    tp = np.cumsum(label[order])
+    true_best = (2 * tp / (np.arange(1, len(prob) + 1) + 500)).max()
+    assert thr > 0.995 and thr < ts.highest and true_best - 0.01 < f1 <= true_best + 1e-12
+    direct = M.pixel_scores(M.confusion_counts((prob >= thr).astype(np.uint8), label, np.ones(len(prob), bool)))["f1"]
+    assert f1 == pytest.approx(direct)                          # 32-bit probabilities agree with the search
+    old = np.linspace(0, 1, 201)[:-1]
+    assert np.isin(old, ts.edges).all() and (np.setdiff1d(ts.edges, old) > 0.995).all()
+    # a model whose best cut-off is in the ordinary range gets exactly the old answer
+    a = M.ThresholdSearch(); b = M.ThresholdSearch(n_top=0)
+    p2 = np.clip(0.77 + (label - 0.5) * 0.3 + rng.normal(0, 0.05, len(label)), 0, 1)
+    a.update(p2, label); b.update(p2, label)
+    assert a.best() == b.best()
+
+
 def test_threshold_search_drops_nan_even_with_own_mask():
     # A NaN probability must never be counted, also when the caller passes a mask
     # (before the 29 Nov fix it landed in the top bin as a confident "lake").

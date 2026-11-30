@@ -95,12 +95,14 @@ def test_exclusions_remove_the_lake_from_every_score():
     assert len(E.Lakes(cut).table) < len(E.Lakes(truth).table)
 
 
-def test_label_versions_build_on_each_other_and_touch_test_areas_only():
-    o, a, p = (E.exclusions_of(v) for v in E.VERSIONS)
-    ids = lambda z: {e["label_index"] for e in z}
-    assert o == [] and 564 in ids(a) and ids(a) < ids(p)
-    assert {e["area"] for e in p} <= set(config.TEST_AREAS)
-    assert ids(p) - ids(a) == {4232, 4246, 4247, 4248, 5538, 701, 7075}
+def test_label_versions_touch_test_areas_only():
+    o, a = (E.exclusions_of(v) for v in E.VERSIONS)
+    assert o == [] and {e["label_index"] for e in a} == {564, 4232, 4246, 4247, 4248, 5538, 701, 7075}
+    assert {e["area"] for e in a} <= set(config.TEST_AREAS)
+
+
+def test_ml_predictions_come_from_the_second_run():
+    assert config.pred_folder("unet") == "unet" and config.pred_folder("xgb") == "xgb_v2"
 
 
 def test_files_round_trip_and_incomplete_models_are_noticed(tmp_path):
@@ -111,15 +113,15 @@ def test_files_round_trip_and_incomplete_models_are_noticed(tmp_path):
         arr[14] = np.where(truth.label[k] == 255, np.nan, truth.label[k])
         arr[15] = np.where(truth.stype[k] == 255, np.nan, truth.stype[k])
         T.write_geotiff(T.tile_path(str(tmp_path / "t"), 2020, "chitral", r.tile_id), arr, r.col, r.row)
-        write_prediction(str(tmp_path / "p" / "m" / "chitral" / f"{r.tile_id}.tif"), (truth.label[k] == 1).astype(np.uint8), r.col, r.row)
+        write_prediction(str(tmp_path / "p" / "m_v2" / "chitral" / f"{r.tile_id}.tif"), (truth.label[k] == 1).astype(np.uint8), r.col, r.row)
     back = E.load_truth(truth.rows, "chitral", str(tmp_path / "t"))
     assert (back.label == truth.label).all() and (back.stype == truth.stype).all()
     assert E.has_all_predictions("m", back, str(tmp_path / "p"))[0]
     assert E.score(back, E.Lakes(back), E.load_predictions("m", back, str(tmp_path / "p")))[0]["f1"] == 1
-    os.remove(tmp_path / "p" / "m" / "chitral" / f"{truth.rows.tile_id[0]}.tif")
+    os.remove(tmp_path / "p" / "m_v2" / "chitral" / f"{truth.rows.tile_id[0]}.tif")
     ok, missing = E.has_all_predictions("m", back, str(tmp_path / "p"))
     assert not ok and missing == [truth.rows.tile_id[0]]
-    write_prediction(str(tmp_path / "p" / "m" / "chitral" / f"{truth.rows.tile_id[0]}.tif"), np.zeros((PX, PX), np.uint8), 81, 1563)
+    write_prediction(str(tmp_path / "p" / "m_v2" / "chitral" / f"{truth.rows.tile_id[0]}.tif"), np.zeros((PX, PX), np.uint8), 81, 1563)
     with pytest.raises(ValueError, match="wrong size, place"):
         E.load_predictions("m", back, str(tmp_path / "p"))
 
