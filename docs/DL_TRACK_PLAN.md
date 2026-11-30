@@ -18,8 +18,8 @@ The step-by-step plan for Arsalan's part of the team plan ([IMPLEMENTATION_PLAN.
 | 0 | Setup and access | Arsalan + Claude | ✅ done |
 | 1 | Shared scorer `src/metrics.py` | Claude | 🟡 code + tests pushed; notebook 08 skeleton left |
 | 2 | Tile code `src/tiles.py` | Claude | ✅ done (real tiles tested 29 Nov) |
-| 3 | Pilot: 20 tiles per area | Arsalan (Colab) | 🟡 notebook 03 written and tested on the laptop; Colab run left |
-| 4 | Full 2020 tile export | Arsalan (Colab) | ⬜ |
+| 3 | Pilot: 20 tiles per area | Arsalan (Colab) | ✅ done (30 Nov) |
+| 4 | Full 2020 tile export | Arsalan (Colab) | ✅ 5,391 of 5,391 tiles (30 Nov); Ibad to confirm he can read them |
 | 5 | U-Net code `src/dataset.py`, `src/unet.py` | Claude | ⬜ |
 | 6 | U-Net experiments (7 runs) | Arsalan (Colab GPU) | ⬜ |
 | 7 | Change-year tiles (2019, 2025) | Arsalan (Colab) | ⬜ |
@@ -111,14 +111,14 @@ Why Colab: tiles must land on the shared Google Drive for Ibad, and the U-Net ne
 
 ---
 
-## Phase 3 — Pilot: 20 tiles per area 🟡 IN PROGRESS (30 Nov)
+## Phase 3 — Pilot: 20 tiles per area ✅ DONE (30 Nov)
 
 **Goal:** catch mistakes before the big download (agreed with Ibad, 28 Nov), and **measure the Earth Engine cost per tile** so we know whether the full export fits the free quota (Ibad's project used its whole monthly quota on the pixel table on 29 Nov).
 
-- [ ] `notebooks/03_tile_export.ipynb`: export **20 tiles per area**.
-- [ ] Check shape, band order and value ranges (reflectance 0–1, elevation ~2,500–7,000 m, VV about −10 to −25 dB) and the share of empty pixels.
-- [ ] Plot 3 tiles per area: false colour, MNDWI, hillshade, lake outlines on top. Lakes must sit on the outlines.
-- [ ] Count the kept cells per area and time one download → how long the full export will take.
+- [x] `notebooks/03_tile_export.ipynb`: export **20 tiles per area**.
+- [x] Check shape, band order and value ranges (reflectance 0–1, elevation ~2,500–7,000 m, VV about −10 to −25 dB) and the share of empty pixels.
+- [x] Plot 3 tiles per area: false colour, MNDWI, hillshade, lake outlines on top. Lakes must sit on the outlines.
+- [x] Count the kept cells per area and time one download → how long the full export will take.
 
 **Done when:** the tiles look right by eye and we know the tile count and download time per area.
 
@@ -126,7 +126,8 @@ Why Colab: tiles must land on the shared Google Drive for Ibad, and the U-Net ne
 - **Tile counts:** Hunza 1,899 · east Gilgit 546 · Shigar 885 · Chitral 1,271 · west Gilgit 790 = **5,391**.
 - **Match with `pixels_2020.csv`:** 2,922 spots, all 14 clues equal, grid not shifted, same zone; labels equal except 1 lake-edge pixel.
 - **Speed:** about 2 s per tile, so about 3 hours for all 2020 tiles.
-- [ ] Run it in Colab (20 tiles per area) and look at the pictures.
+- [x] Run in Colab (30 Nov): all 9 checks pass, 3,226 spots compared with the pixel table, 14 clues equal in every area; estimate 54 minutes for all 5,391 tiles.
+- [x] Pictures looked at: outlines sit on the water in Hunza, east Gilgit, Shigar and west Gilgit. Two label remarks: the wrong Chitral polygon (below), and the big lake in `hunza_163_1566`, where part of the water on its west side is not inside the outline.
 
 **Corrections to Phase 2:**
 - The zone was *not* exactly the same as the pixel table's: the 2 km circle was measured on 100 m pixels, which left 247 of 32,384 table pixels (0.76 %) outside. It is now measured on 10 m pixels from a glacier map: 0 outside.
@@ -137,17 +138,32 @@ Why Colab: tiles must land on the shared Google Drive for Ibad, and the U-Net ne
 
 ---
 
-## Phase 4 — Full 2020 tile export ⬜ NOT STARTED
+## Phase 4 — Full 2020 tile export ✅ EXPORTED (30 Nov)
 
 **Goal:** all 2020 tiles on Drive, test areas first.
 
-- [ ] Shigar → Chitral (**hand over to Ibad**: he predicts these).
-- [ ] Hunza → east Gilgit (training tiles).
-- [ ] West Gilgit (optional middle test; first thing to cut if time is short).
-- [ ] `tiles/2020/index.csv` and `results/threshold_tiles.csv` written.
+- [x] Shigar → Chitral (**hand over to Ibad**: he predicts these).
+- [x] Hunza → east Gilgit (training tiles).
+- [x] West Gilgit (optional middle test; first thing to cut if time is short).
+- [x] `tiles/2020/index.csv` and `results/threshold_tiles.csv` written.
 - [ ] If a **training** area gives more than ~2,500 tiles, drop some tiles with no lakes (training areas only; test tiles are never filtered).
 
 **Done when:** every kept cell has a valid tile on Drive and Ibad has confirmed he can read the Shigar and Chitral tiles.
+
+**Checked (30 Nov):** `index.csv` has exactly the 5,391 planned tiles (none missing, none twice), blocks and folds right, all 600 cut-off tiles present.
+
+| Area | Tiles | Tiles with a lake | Scored km² | Lake pixels | Lake share |
+|---|---|---|---|---|---|
+| Hunza | 1,899 | 161 | 10,983 | 31,476 | 0.03 % |
+| east Gilgit | 546 | 111 | 2,713 | 81,009 | 0.30 % |
+| Shigar | 885 | 158 | 5,234 | 38,735 | 0.07 % |
+| Chitral | 1,271 | 126 | 6,537 | 32,682 | 0.05 % |
+| west Gilgit | 790 | 165 | 3,698 | 105,200 | 0.28 % |
+
+- Lakes are **0.03–0.30 %** of the scored land, not the ~5 % the brief and plan assume.
+- Only **272 training tiles** contain a lake; east Gilgit holds 72 % of the training lake pixels, and one tile (`gilgit_east_150_1594`) holds 53 % of fold 1's.
+- The wrong Chitral polygon is 18.3 % of Chitral's lake pixels.
+- Earth Engine usage after the training tiles: 6.83 % of 150 h, all tests included.
 
 ---
 
