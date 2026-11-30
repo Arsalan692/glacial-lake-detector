@@ -1,4 +1,5 @@
-Notebook 05 results (run in Colab on 29 Nov 2026). Full tables are also on Drive: glacial-lake-data/results/ml_*.csv
+Notebook 05 results (run in Colab on 29 Nov 2026; re-run 30 Nov with the wrong Chitral label, HKH-PK-2020 polygon 564, ignored: 445 Chitral lake pixels dropped).
+Only Chitral numbers changed (RECALL, ABLATION Chitral columns, ELEV). Training CV and tuning are identical. The 29 Nov Chitral numbers are kept at the bottom. Full tables are also on Drive: glacial-lake-data/results/ml_*.csv
 CV scores use the 50/50 pixel table: they RANK models; real precision/F1 come from the tiles (notebook 08).
 
 TUNING
@@ -29,13 +30,13 @@ lgbm    0.896  0.968  0.893  0.904  0.806
 svm     0.866  0.966  0.880  0.902  0.898
 RECALL
 area    shigar  gilgit_west  chitral  gap (Shigar - Chitral)
-model
-logreg   0.873        0.951    0.769                   0.104
-otsu     0.384        0.462    0.710                  -0.326
-rf       0.849        0.958    0.766                   0.082
-xgb      0.846        0.969    0.775                   0.071
-lgbm     0.844        0.968    0.775                   0.069
-svm      0.826        0.955    0.768                   0.058
+model                                                       
+logreg   0.873        0.951    0.933                  -0.060
+otsu     0.384        0.462    0.726                  -0.341
+rf       0.849        0.958    0.932                  -0.084
+xgb      0.846        0.969    0.943                  -0.097
+lgbm     0.844        0.968    0.943                  -0.099
+svm      0.826        0.955    0.930                  -0.104
 FALSEALARMS
                     false alarms: shadow  false alarms: ice_snow  false alarms: river  false alarms: other
 model  area
@@ -59,18 +60,18 @@ svm    shigar                      0.000                   0.080                
        chitral                     0.000                   0.046                0.408                0.018
 ABLATION
 model             clues  n clues  CV F1  recall Shigar  recall Chitral  mean false alarms Chitral
-   rf           optical        9  0.871          0.758           0.724                      0.102
-   rf       optical+dem       12  0.884          0.855           0.755                      0.116
-   rf optical+dem+radar       14  0.886          0.849           0.766                      0.110
-   rf all but elevation       13  0.908          0.847           0.776                      0.115
-  xgb           optical        9  0.877          0.762           0.738                      0.098
-  xgb       optical+dem       12  0.893          0.844           0.766                      0.084
-  xgb optical+dem+radar       14  0.898          0.846           0.775                      0.085
-  xgb all but elevation       13  0.912          0.850           0.782                      0.099
- lgbm           optical        9  0.879          0.765           0.735                      0.100
- lgbm       optical+dem       12  0.887          0.846           0.763                      0.086
- lgbm optical+dem+radar       14  0.894          0.844           0.775                      0.089
- lgbm all but elevation       13  0.915          0.848           0.784                      0.098
+   rf           optical        9  0.871          0.758           0.875                      0.102
+   rf       optical+dem       12  0.884          0.855           0.918                      0.116
+   rf optical+dem+radar       14  0.886          0.849           0.932                      0.110
+   rf all but elevation       13  0.908          0.847           0.943                      0.115
+  xgb           optical        9  0.877          0.762           0.892                      0.098
+  xgb       optical+dem       12  0.893          0.844           0.932                      0.084
+  xgb optical+dem+radar       14  0.898          0.846           0.943                      0.085
+  xgb all but elevation       13  0.912          0.850           0.949                      0.099
+ lgbm           optical        9  0.879          0.765           0.888                      0.100
+ lgbm       optical+dem       12  0.887          0.846           0.928                      0.086
+ lgbm optical+dem+radar       14  0.894          0.844           0.943                      0.089
+ lgbm all but elevation       13  0.915          0.848           0.951                      0.098
 SHAP
                                 lgbm    xgb
 visible (B2,B3,B4)             0.184  0.232
@@ -84,7 +85,36 @@ hillshade (shadow)             0.040  0.032
 radar (VV,VH)                  0.084  0.114
 ELEV
       elevation share, training lakes  elevation share, Chitral lakes
-lgbm                            0.071                           0.060
-xgb                             0.051                           0.056
+lgbm                            0.071                           0.057
+xgb                             0.051                           0.050
 PARAMS
 {"logreg": {"C": 56.69849511478853}, "rf": {"n_estimators": 200, "max_depth": 29, "min_samples_leaf": 15, "max_features": "sqrt"}, "xgb": {"learning_rate": 0.08605776740393485, "max_depth": 7, "n_estimators": 800, "subsample": 0.7587180872036257, "colsample_bytree": 0.8793362245865455, "min_child_weight": 10}, "lgbm": {"learning_rate": 0.06420330336297862, "num_leaves": 25, "n_estimators": 800, "subsample": 0.9100531293444458, "colsample_bytree": 0.9757995766256756, "min_child_samples": 72}, "svm": {"gamma": 0.08471801418819976, "alpha": 0.0002481040974867811}, "otsu": {}}
+
+===== BEFORE the fix (29 Nov, polygon 564 still counted as lake) =====
+RECALL
+area    shigar  gilgit_west  chitral  gap (Shigar - Chitral)
+model
+logreg   0.873        0.951    0.769                   0.104
+otsu     0.384        0.462    0.710                  -0.326
+rf       0.849        0.958    0.766                   0.082
+xgb      0.846        0.969    0.775                   0.071
+lgbm     0.844        0.968    0.775                   0.069
+svm      0.826        0.955    0.768                   0.058
+ABLATION
+model             clues  n clues  CV F1  recall Shigar  recall Chitral  mean false alarms Chitral
+   rf           optical        9  0.871          0.758           0.724                      0.102
+   rf       optical+dem       12  0.884          0.855           0.755                      0.116
+   rf optical+dem+radar       14  0.886          0.849           0.766                      0.110
+   rf all but elevation       13  0.908          0.847           0.776                      0.115
+  xgb           optical        9  0.877          0.762           0.738                      0.098
+  xgb       optical+dem       12  0.893          0.844           0.766                      0.084
+  xgb optical+dem+radar       14  0.898          0.846           0.775                      0.085
+  xgb all but elevation       13  0.912          0.850           0.782                      0.099
+ lgbm           optical        9  0.879          0.765           0.735                      0.100
+ lgbm       optical+dem       12  0.887          0.846           0.763                      0.086
+ lgbm optical+dem+radar       14  0.894          0.844           0.775                      0.089
+ lgbm all but elevation       13  0.915          0.848           0.784                      0.098
+ELEV
+      elevation share, training lakes  elevation share, Chitral lakes
+lgbm                            0.071                           0.060
+xgb                             0.051                           0.056

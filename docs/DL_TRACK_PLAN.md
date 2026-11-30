@@ -134,7 +134,7 @@ Why Colab: tiles must land on the shared Google Drive for Ibad, and the U-Net ne
 - The slow part of a tile request was `glacier_zone()` at 10 m, not the area outline: with exact outlines a tile takes ~3 s, and adding the zone band makes it time out. That makes the zone a likely cause of notebook 02's cost too (not measured).
 - The glacier map is fetched in pieces: Hunza took 475 s in one request, about 20 s in pieces.
 
-**Wrong label found in Chitral (needs a team decision):** HKH-PK-2020 polygon index 564 (`Shape_Area` 596,582 m², 11 points, around x 209,700 / y 4,006,300, EPSG:32643) lies on a snow-covered mountainside: slope median 37°, 506 m between its lowest and highest pixel, NDWI > 0.2 on 1 % of its pixels. It is 11 % of the labelled lake area in Chitral's tiles and **445 of the 2,500 Chitral lake pixels (17.8 %) in `pixels_2020.csv`**, so the Chitral recalls of notebook 05 are affected. The tiles keep the original labels, so any decision can be applied later without downloading again.
+**Wrong label found in Chitral — DECIDED 30 Nov: ignored everywhere** (outline in `src/label_exclusions.json`, used by `dataset.py`, `metrics.load_area` and `preprocess.load_pixels`; Ibad's check: exactly 445 table pixels inside, see `results/label_check_poly564.txt`): HKH-PK-2020 polygon index 564 (`Shape_Area` 596,582 m², 11 points, around x 209,700 / y 4,006,300, EPSG:32643) lies on a snow-covered mountainside: slope median 37°, 506 m between its lowest and highest pixel, NDWI > 0.2 on 1 % of its pixels. It is 11 % of the labelled lake area in Chitral's tiles and **445 of the 2,500 Chitral lake pixels (17.8 %) in `pixels_2020.csv`**, so the Chitral recalls of notebook 05 are affected. The tiles keep the original labels, so any decision can be applied later without downloading again.
 
 ---
 
@@ -186,7 +186,7 @@ Why Colab: tiles must land on the shared Google Drive for Ibad, and the U-Net ne
 2. Whole tiles, learning rate falling (cosine), 160 passes: 0.898, steady, still rising slowly. Not passed.
 3. The same tiles cut to their 128 × 128 window with most lake (4x faster), cosine, 237 passes: **0.995**. 24 wrong pixels of 4,571, all at lake edges; moving the prediction by one pixel in any direction drops it to 0.75-0.79, so image and label are aligned. So runs 1 and 2 stopped too early; there is no sign of a bug.
 
-**Changes from the plan above:** tiles are read once into a local cache (16-bit) instead of being copied; validation uses the best F1 over all cut-offs; CV groups are folds {1}, {0, 3}, {2, 4} (33 / 36 / 31 % of the training lake pixels). Excluding wrong labels is possible (`src/label_exclusions.json`) but off. 63 tests pass.
+**Changes from the plan above:** tiles are read once into a local cache (16-bit) instead of being copied; validation uses the best F1 over all cut-offs; CV groups are folds {1}, {0, 3}, {2, 4} (33 / 36 / 31 % of the training lake pixels). Excluding wrong labels (`src/label_exclusions.json`) is ON since 30 Nov (Chitral polygon 564). 63 tests pass.
 
 **Not tested yet:** GPU / mixed precision and the pretrained encoder (both first used in Phase 6: do a one-epoch trial first).
 

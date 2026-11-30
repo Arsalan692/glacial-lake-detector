@@ -414,7 +414,9 @@ Fold 0 is the single Batura/Passu block, which alone has more in-zone lakes than
 
 **Why it matters:** the EDA shows, before any model, that the test areas really differ from the training land in the way our research question assumes — and that lakes are not "one thing": murky glacier ponds and clear valley lakes look very different from space.
 
-**Say it in the presentation:** "Before training, we checked the data: Shigar's lakes look like the training lakes, Chitral's look clearly different — clearer water, higher up — which is exactly what makes the Hindu Kush exam harder."
+**Say it in the presentation:** "Before training, we checked the data: Shigar's lakes look like the training lakes, Chitral's look clearly different — much clearer water."
+
+> **Correction (30 Nov):** one wrong label (a snowy slope marked as a lake, see the 30 Nov entry) was inside Chitral's numbers. Without it, Chitral's lakes are at 4,260 m (not 4,484 m), slope 4.3° (not 6.1°), radar −16.0 dB, water index 0.62; their difference from the training lakes is 0.54 and now comes mostly from the **clearer water**, not from height (height difference 0.48 instead of 0.90).
 
 ---
 
@@ -456,4 +458,38 @@ Fold 0 is the single Batura/Passu block, which alone has more in-zone lakes than
 
 **Why it matters:** this is the project's first answer: models trained in the Karakoram do still find most Hindu Kush lakes (~77 %), but fewer than in a new Karakoram valley (~85 %). The type of lake matters more than the mountain range. The final, honest numbers (with precision and lake sizes) come from the tiles in notebooks 06 and 08.
 
-**Say it in the presentation:** "All five learned models beat the old water-index rule by about 45 F1 points. Trained in the Karakoram, they find about 85 % of lake pixels in a new Karakoram valley but about 77 % in the Hindu Kush — and leaving height out makes them better, because height only tells the model where it is, not what water looks like."
+**Say it in the presentation:** (replaced on 30 Nov, see the next entry)
+
+> **Correction (30 Nov):** the Chitral numbers above included one wrong label. Without it, the models find **93–94 %** of Chitral's lake pixels (Otsu 73 %), so Chitral is *easier* than Shigar, not harder. All training scores, the false alarms and the elevation finding are unchanged.
+
+---
+
+## 30 Nov: a wrong label in the answer key (Chitral polygon 564)
+
+**What:** Arsalan's checks of the tiles found that one "lake" in our Chitral labels (HKH-PK-2020 polygon 564, about 0.6 km²) is really a **snow-covered mountainside**. We confirmed it on the pixel table and decided, together, to ignore it everywhere.
+
+**How we checked** (details in `results/label_check_poly564.txt`):
+- Exactly **445 of the 2,500 Chitral lake pixels (18 %)** lie inside this outline.
+- A lake surface is level and lies on flat ground. This "lake" has a **median slope of 37°** (real Chitral lakes: 4°) and **about 500 m** between its lowest and highest pixel.
+- Only **1 %** of its pixels look like water on NDWI (real Chitral lakes: 75 %), and it is very bright in green light — that is snow. (Snow also scores high on MNDWI, which is why the EDA did not catch it.)
+- Our models had already called these pixels "not lake" (0–2 %): the answer key was wrong, not the models.
+
+**What we changed:**
+- `src/label_exclusions.json` holds the outline and the reason. Every part of the project reads this one file: the pixel table (`preprocess.load_pixels` drops the 445 pixels), the U-Net training (`dataset.py` ignores them) and the tile scores (`metrics.load_area` does not score them). So ML and U-Net are graded on exactly the same land.
+- **Our rule:** a label is removed only if it breaks what any lake must be (level water on near-flat ground) — never because a model disagrees with it.
+- Notebooks 04 and 05 were re-run (tuning was reused: it uses only the training areas, which did not change; the training scores came out identical).
+
+**Results — share of lake pixels found:**
+
+| Model | Shigar (Exam A) | Chitral before | **Chitral after** |
+|---|---|---|---|
+| XGBoost | 0.85 | 0.78 | **0.94** |
+| LightGBM | 0.84 | 0.78 | **0.94** |
+| Random Forest | 0.85 | 0.77 | **0.93** |
+| SVM | 0.83 | 0.77 | **0.93** |
+| Logistic regression | 0.87 | 0.77 | **0.93** |
+| Otsu | 0.38 | 0.71 | 0.73 |
+
+**Why it matters:** this flips our first answer. **Chitral is not harder — it is easier**: its lakes are clear water, which is easy to see, while Shigar's are murky glacier ponds. So *the type of lake matters more than the mountain range*. Whether the Hindu Kush is harder in other ways (false alarms, precision, small lakes) is now a question for the tiles (notebooks 06 and 08). A second, smaller possible bad patch in Hunza (about 86 pixels) has been sent to Arsalan to check.
+
+**Say it in the presentation:** "We found a wrong label in a published dataset: a snowy slope marked as a lake. With it, Chitral looked harder; without it, our Karakoram-trained models find 94 % of Hindu Kush lake pixels — more than in Shigar — because Chitral's lakes are clear water. Checking the answer key mattered as much as the model."
