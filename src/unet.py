@@ -9,6 +9,8 @@ Owner: Arsalan (DL track).
 - Validation uses ALL tiles of the validation folds, in their real mix. Its score is the
   best F1 over all cut-offs: training on half lake tiles shifts the probabilities, so a
   fixed 0.5 would judge the model on its calibration rather than on what it can see.
+- The learning rate falls along a cosine ("smaller steps"), decided on 30 Nov before any
+  real score was seen: in the overfit test a constant rate was unsteady, this was not.
 - A checkpoint is saved after every epoch, so a Colab disconnect costs one epoch at most.
 """
 
@@ -17,6 +19,7 @@ from __future__ import annotations
 import dataclasses
 import hashlib
 import json
+import math
 import os
 import time
 
@@ -40,7 +43,8 @@ class Run:
     val_folds: tuple = ()
     batch_size: int = 16
     max_epochs: int = 40
-    patience: int = 5
+    schedule_epochs: int = 40                        # length of the learning-rate curve, the same in
+    patience: int = 5                                # every run (a final run simply stops on it earlier)
     samples_per_epoch: int = 1024
     channels: tuple = tuple(range(D.N_FEAT))
     seed: int = config.SEED
@@ -48,6 +52,11 @@ class Run:
     @property
     def train_folds(self):
         return tuple(f for f in ALL_FOLDS if f not in self.val_folds)
+
+    def lr_at(self, epoch):
+        """Learning rate of an epoch (1, 2, ...): from lr down to 1 % of it."""
+        t = min(epoch - 1, self.schedule_epochs) / self.schedule_epochs
+        return self.lr * (0.01 + 0.99 * 0.5 * (1 + math.cos(math.pi * t)))
 
     def key(self):
         return json.loads(json.dumps(dataclasses.asdict(self)))
@@ -160,6 +169,8 @@ def train_run(run, cache, ckpt_dir, device=None, weights="imagenet", workers=2, 
         loader = DataLoader(D.TileDataset(cache, tr, stats, train=True), batch_size=run.batch_size,
                             sampler=D.lake_sampler(cache, tr, run.samples_per_epoch, seed=run.seed * 1000 + ep),
                             num_workers=workers, drop_last=True, pin_memory=device == "cuda")
+        for g in opt.param_groups:
+            g["lr"] = run.lr_at(ep)
         model.train()
         total = 0.0
         for b in loader:
@@ -173,7 +184,7 @@ def train_run(run, cache, ckpt_dir, device=None, weights="imagenet", workers=2, 
             scaler.step(opt)
             scaler.update()
             total += loss.item()
-        row = {"epoch": ep, "loss": total / max(len(loader), 1)}
+        row = {"epoch": ep, "lr": run.lr_at(ep), "loss": total / max(len(loader), 1)}
         state["epoch"] = ep
         if final:
             state["best_epoch"] = ep

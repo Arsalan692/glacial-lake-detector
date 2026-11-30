@@ -21,7 +21,7 @@ The step-by-step plan for Arsalan's part of the team plan ([IMPLEMENTATION_PLAN.
 | 3 | Pilot: 20 tiles per area | Arsalan (Colab) | ✅ done (30 Nov) |
 | 4 | Full 2020 tile export | Arsalan (Colab) | ✅ 5,391 of 5,391 tiles (30 Nov); Ibad to confirm he can read them |
 | 5 | U-Net code `src/dataset.py`, `src/unet.py` | Claude | ✅ done (30 Nov, laptop only; GPU first used in Phase 6) |
-| 6 | U-Net experiments (7 runs) | Arsalan (Colab GPU) | ⬜ |
+| 6 | U-Net experiments (7 runs) | Arsalan (Colab GPU) | 🟡 notebook 07 written and tested on the laptop; Colab run left |
 | 7 | Change-year tiles (2019, 2025) | Arsalan (Colab) | ⬜ |
 | 8 | Score every model, figures | Arsalan + Claude | 🔒 needs Ibad's predictions |
 | 9 | Paper sections and slides | Claude drafts, Arsalan edits | ⬜ |
@@ -192,7 +192,7 @@ Why Colab: tiles must land on the shared Google Drive for Ibad, and the U-Net ne
 
 ---
 
-## Phase 6 — U-Net experiments (7 runs) ⬜ NOT STARTED
+## Phase 6 — U-Net experiments (7 runs) 🟡 IN PROGRESS (30 Nov)
 
 **Goal:** a tuned U-Net and its predictions, chosen as honestly as the ML models (team plan 6.3).
 
@@ -204,6 +204,13 @@ Why Colab: tiles must land on the shared Google Drive for Ibad, and the U-Net ne
 - [ ] Optional: U-Net ablation with 9 (optical) and 12 (optical + DEM) channels.
 
 **Done when:** `unet_best.pt`, the threshold and the test-area predictions are on Drive.
+
+**Decided before any real score was seen (30 Nov):**
+- **Learning rate** falls along a cosine over 40 epochs in every run (the overfit test was unsteady with a constant rate).
+- **Training uses the original labels** (`build_cache(..., exclusions=[])`), like the ML models. Wrong labels are handled in scoring only.
+- The notebook checks that the 2,445 tiles' lake pixels equal `index.csv`, and does a short trial round before training.
+
+**Label scan (30 Nov, proposal to Ibad, not applied yet):** 23 labels of at least 5,400 m² are steeper than 20° in our tiles. On the images 7 are real lakes (Hunza 3798, 3858, 3890, 3897, 3950, 3960; Shigar 4446), 15 show no water (Shigar 4232, 4246, 4247, 4248, 5538; Chitral 564, 701; west Gilgit 7075; Hunza 5733, 5734, 5735, 5737, 5950; east Gilgit 2043, 6887) and Chitral 557 is unsure. So slope alone is not a safe rule. Only Chitral 564 is excluded so far; correcting Chitral but not Shigar would be one-sided.
 
 ---
 

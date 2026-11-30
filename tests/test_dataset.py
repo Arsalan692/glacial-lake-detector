@@ -240,3 +240,18 @@ def test_predictions_do_not_depend_on_the_cache(data, tmp_path):
     with torch.no_grad():
         from_cache = b["model"](D.TileDataset(cache, [0], stats)[0]["x"][None]).sigmoid().numpy()[0, 0]
     assert np.abs(from_tif - from_cache).max() < 0.02
+
+
+def test_learning_rate_falls_smoothly_and_a_final_run_uses_the_same_curve():
+    cv, fin = U.Run("a", 1e-3, (1, 3)), U.Run("b", 1e-3, (), max_epochs=12)
+    r = [cv.lr_at(e) for e in range(1, 41)]
+    assert r[0] == pytest.approx(1e-3) and all(a > b for a, b in zip(r, r[1:])) and 0 < r[-1] < 3e-5
+    assert [fin.lr_at(e) for e in range(1, 13)] == r[:12]
+
+
+def test_the_optimiser_really_gets_the_falling_rate(data, tmp_path):
+    _, _, cache, _ = data
+    run = small_run(max_epochs=2, schedule_epochs=2)
+    U.train_run(run, cache, str(tmp_path / "lr"), device="cpu", weights=None, workers=0, verbose=False)
+    ck = torch.load(str(tmp_path / "lr" / "t_last.pt"), weights_only=True)
+    assert ck["opt"]["param_groups"][0]["lr"] == pytest.approx(run.lr_at(2)) and run.lr_at(2) < run.lr
