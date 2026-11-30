@@ -509,3 +509,33 @@ Fold 0 is the single Batura/Passu block, which alone has more in-zone lakes than
 **Correction:** earlier entries said the models find 93–94 % of Chitral's lake pixels. That was recall on the balanced pixel table, not the final result. On whole tiles with the final cut-offs, recall in Chitral is 0.53–0.80 and the U-Net finds 41 % of Chitral's lakes.
 
 **Say it in the presentation:** "Every number in the paper comes from the result files by a script, and both label versions are reported."
+
+---
+
+## 1 Dec: language pass on the paper
+
+**What:** we rewrote the wording of `paper/main.tex` so it reads more naturally. Only the language changed: every number, citation, table, figure and section is the same.
+
+**How:** we went through the paper sentence by sentence and fixed stiff or formulaic phrasing (for example "it's not X, it's Y" contrasts and inflated words like "essential"), split very long sentences, and replaced dash ranges such as "0.886--0.902" with "between 0.886 and 0.902" or "0.886 to 0.902". A script compared the old and new file: the list of numbers, citations, references and labels is identical, and `paper/check_tex.py` still passes.
+
+**Why:** a plainer text is easier for the reader and the examiner to follow, and it does not change any result.
+
+---
+
+## 1 Dec: the presentation slides
+
+**What:** two versions of the PowerPoint deck for the talk, both kept so the team can choose: `slides/glacial_lakes_talk_v1.pptx` (15 slides, full-sentence titles) and `slides/glacial_lakes_talk_v2.pptx` (16 slides, short titles, an outline slide, less text on each slide; the details are in the speaker notes). PDF copies sit next to them. They are built by `slides/build_deck_v1.js` and `slides/build_deck_v2.js`, which read the numbers for every chart from `results/*.csv`. **The team chose version 1 for the presentation.**
+
+**How:** before designing, we looked at what university guides (MIT, Harvard) recommend for research talks and at what makes slides look machine-made. Each slide title is one sentence that states the slide's message, with the evidence (a chart, a map or our own satellite tiles) below it. One typeface (Franklin Gothic), white content slides, dark title and closing slides, and colours taken from the lakes themselves (glacial turquoise, sediment ochre, slate). No decorative bars or labels. Every slide was rendered with PowerPoint and checked by eye; speaker notes are on every slide.
+
+**Say it in the presentation:** "Every number on these slides is read from the same result files as the paper."
+
+---
+
+## 1 Dec: tidier appendix layout in the paper
+
+**What:** the appendix pages of the paper (pages 8 and 9) now read in normal two columns. Each table sits right after the paragraph that discusses it, instead of all tables coming after all the text. The table with the published-label scores is now one column wide: the three test areas are stacked as row groups (Model, F1, Recall, Lakes found) instead of ten side-by-side columns. The example-tiles figure is one column wide, the same size as before.
+
+**How:** the table layout was changed in `paper/make_tables.py`, which regenerated `paper/tables/results_original.tex`; no number changed. The paper still compiles to 10 pages with no errors. Page numbers are left off, as in the IEEE conference template.
+
+**Why:** a table next to its text is easier to read, and a page that switches between full-width and two-column blocks looked messy.

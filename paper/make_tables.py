@@ -86,31 +86,30 @@ main_table("agreed", "tab:results",
 
 
 # ---------------------------------------------------------------- original labels, compact
-rows = []
-for m in ORDER:
-    cells = []
-    for area in AREAS:
-        r = comp[(comp.version == "original") & (comp.area == area) & (comp.model == m)].iloc[0]
-        cells += [f"{r.f1:.3f}", f"{r.recall:.3f}", f"{r.lakes_found:.3f}"]
-    rows.append(f"{NAME[m]} & " + " & ".join(cells) + r" \\")
+# one column wide: one block of rows per test area (single-column layout of the appendix)
 n = {a: int(comp[(comp.version == 'original') & (comp.area == a)].n_lakes.iloc[0]) for a in AREAS}
-write("results_original.tex", r"""\begin{table*}[!t]
+AREA_TITLE = {"shigar": "Shigar (test A)", "chitral": "Chitral (test B)", "gilgit_west": "West Gilgit (test C)"}
+rows = []
+for i, area in enumerate(AREAS):
+    if i:
+        rows.append(r"\midrule")
+    rows.append(rf"\multicolumn{{4}}{{l}}{{\textit{{{AREA_TITLE[area]}: {n[area]:,} lakes}}}} \\")
+    for m in ORDER:
+        r = comp[(comp.version == "original") & (comp.area == area) & (comp.model == m)].iloc[0]
+        rows.append(f"{NAME[m]} & {r.f1:.3f} & {r.recall:.3f} & {r.lakes_found:.3f}" + r" \\")
+write("results_original.tex", r"""\begin{table}[!htbp]
 \centering
-\caption{The same test with the labels as published (HKH-PK-2020, original). Lakes: """ +
-      f"{n['shigar']:,} / {n['chitral']:,} / {n['gilgit_west']:,}" + r""". Precision and false alarms are identical to Table~\ref{tab:results}.}
+\caption{The same test with the labels as published (HKH-PK-2020, original). Precision and false alarms are identical to Table~\ref{tab:results}.}
 \label{tab:original}
 \footnotesize
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{lccccccccc}
+\begin{tabular}{lccc}
 \toprule
- & \multicolumn{3}{c}{Shigar} & \multicolumn{3}{c}{Chitral} & \multicolumn{3}{c}{West Gilgit} \\
-\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
-Model & F1 & Rec. & Found & F1 & Rec. & Found & F1 & Rec. & Found \\
+Model & F1 & Recall & Lakes found \\
 \midrule
 """ + "\n".join(rows) + r"""
 \bottomrule
 \end{tabular}
-\end{table*}
+\end{table}
 """)
 
 # check the claim in the caption: precision and false alarms do not depend on the label version
