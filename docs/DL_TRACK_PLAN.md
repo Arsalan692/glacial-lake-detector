@@ -16,14 +16,14 @@ The step-by-step plan for Arsalan's part of the team plan ([IMPLEMENTATION_PLAN.
 | Phase | What | Who runs it | Status |
 |---|---|---|---|
 | 0 | Setup and access | Arsalan + Claude | ✅ done |
-| 1 | Shared scorer `src/metrics.py` | Claude | 🟡 code + tests pushed; notebook 08 skeleton left |
+| 1 | Shared scorer `src/metrics.py` | Claude | ✅ done (notebook 08 written 30 Nov) |
 | 2 | Tile code `src/tiles.py` | Claude | ✅ done (real tiles tested 29 Nov) |
 | 3 | Pilot: 20 tiles per area | Arsalan (Colab) | ✅ done (30 Nov) |
 | 4 | Full 2020 tile export | Arsalan (Colab) | ✅ 5,391 of 5,391 tiles (30 Nov); Ibad to confirm he can read them |
 | 5 | U-Net code `src/dataset.py`, `src/unet.py` | Claude | ✅ done (30 Nov, laptop only; GPU first used in Phase 6) |
 | 6 | U-Net experiments (7 runs) | Arsalan (Colab GPU) | ✅ done (30 Nov) |
-| 7 | Change-year tiles (2019, 2025) | Arsalan (Colab) | ⬜ |
-| 8 | Score every model, figures | Arsalan + Claude | 🔒 needs Ibad's predictions |
+| 7 | Change-year tiles (2019, 2025) | Arsalan (Colab) | 🟡 notebook 03b written and tested on the laptop; Colab run left |
+| 8 | Score every model, figures | Arsalan + Claude | 🟡 notebook 08 written and tested on fake predictions; needs Ibad's predictions |
 | 9 | Paper sections and slides | Claude drafts, Arsalan edits | ⬜ |
 
 **Order of work:** 0 → 1 → 2 → 3 → 4 (Ibad needs the test tiles) → 5 → 6 → 7 → 8 → 9. Phase 5 can be written while phase 4 downloads.
@@ -236,7 +236,7 @@ Why Colab: tiles must land on the shared Google Drive for Ibad, and the U-Net ne
 
 ---
 
-## Phase 7 — Change-year tiles (2019, 2025) ⬜ NOT STARTED
+## Phase 7 — Change-year tiles (2019, 2025) 🟡 IN PROGRESS (30 Nov, `notebooks/03b_change_tiles.ipynb`)
 
 **Goal:** tiles for Ibad's lake-change maps.
 
@@ -258,6 +258,12 @@ Why Colab: tiles must land on the shared Google Drive for Ibad, and the U-Net ne
 - [ ] Figures: comparison table, transfer-gap bar chart, detection by lake size, false alarms by type, 6-tile gallery (image | truth | U-Net | best tree model).
 
 **Done when:** the results CSVs and figures are in `results/` and `figures/` and pushed.
+
+**Built 30 Nov:** `src/evaluate.py`, `notebooks/08_evaluate_compare.ipynb`, tested on fake predictions only. **Fixed before any tile score was seen:**
+- Three label versions are always reported: original, agreed (`label_exclusions.json`), proposed (also `label_exclusions_proposed.json`: Shigar 4232, 4246, 4247, 4248, 5538, Chitral 701, west Gilgit 7075; test areas only). Waiting for Ibad's answer on which one is the headline.
+- All models are scored on the same pixels (an empty prediction counts as "not lake"); incomplete models are left out, never scored partly.
+- U-Net is compared with XGBoost (best tree model in notebook 05's cross-validation).
+- Example tiles are picked by a fixed rule (most lake pixels, median lake pixels).
 
 ---
 
