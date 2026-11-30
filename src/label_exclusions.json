@@ -8,5 +8,75 @@
   "reason": "Not a lake: a snow-covered mountainside. Median slope 37 deg, 496-506 m between its lowest and highest pixel, NDWI > 0.2 on 1 % of its pixels (other Chitral lakes: 75 %). Found by Arsalan, confirmed by Ibad (30 Nov 2026); team decision: ignore it in all scoring.",
   "rule": "Excluded only because the outline breaks what any lake must be (level water surface on near-flat ground), not because a model disagreed with it.",
   "ring": [[209184.3, 4006461.1], [209503.0, 4006648.2], [209839.6, 4006689.4], [210149.9, 4006484.1], [210141.1, 4006188.7], [209976.0, 4005963.5], [209705.4, 4005883.2], [209494.2, 4005864.4], [209377.5, 4005906.6], [209358.4, 4005931.7], [209184.3, 4006461.1]]
+ },
+ {
+  "name": "HKH-PK-2020 polygon 4232 (Shigar)",
+  "area": "shigar",
+  "label_index": 4232,
+  "OBJECTID_1": 4233,
+  "shape_area_m2": 21733,
+  "reason": "No water: NDWI > 0.2 on fewer than 2 % of its pixels, and no lake seen on the image. Found by Arsalan's scan of every labelled outline in the tiles (>= 5,400 m2, checked on the image); team decision 30 Nov 2026: ignore wrong labels in all three TEST areas (Shigar, Chitral, west Gilgit) so both exams are treated alike. Training-area labels are kept as they were (models were trained on them).",
+  "rule": "Excluded only because the outline breaks what any lake must be (level water surface on near-flat ground), not because a model disagreed with it.",
+  "ring": [[624941.2, 3961866.5], [624961.9, 3961890.8], [624979.7, 3961903.5], [625000.4, 3961913.6], [625009.7, 3961922.4], [625023.1, 3961939.1], [625033.2, 3961945.3], [625040.7, 3961945.3], [625046.4, 3961938.9], [625046.6, 3961933.5], [625045.3, 3961926.5], [625039.6, 3961917.7], [625035.0, 3961908.7], [625032.2, 3961903.5], [625019.8, 3961894.2], [625019.0, 3961876.9], [625015.9, 3961859.8], [625015.9, 3961859.3], [625016.7, 3961846.1], [625016.9, 3961838.9], [625012.0, 3961836.1], [625007.6, 3961831.9], [625001.1, 3961824.7], [625000.1, 3961814.1], [625001.1, 3961809.4], [625001.4, 3961803.2], [624999.6, 3961796.8], [624996.0, 3961789.3], [624996.0, 3961776.9], [624995.7, 3961766.5], [624994.4, 3961752.6], [624995.9, 3961744.5], [625000.9, 3961738.8], [625001.4, 3961734.6], [624997.3, 3961728.4], [624995.2, 3961720.6], [624995.2, 3961713.7], [624994.9, 3961708.4], [624985.9, 3961692.4], [624978.2, 3961684.9], [624973.9, 3961679.3], [624966.8, 3961679.0], [624960.2, 3961679.1], [624951.5, 3961680.4], [624941.1, 3961673.3], [624935.4, 3961666.7], [624928.8, 3961659.7], [624926.1, 3961657.0], [624929.1, 3961683.1], [624924.5, 3961693.9], [624917.7, 3961703.8], [624903.1, 3961714.4], [624899.2, 3961720.0], [624885.5, 3961724.9], [624886.6, 3961744.1], [624879.6, 3961754.1], [624873.9, 3961758.5], [624871.3, 3961765.0], [624872.6, 3961772.2], [624877.0, 3961772.2], [624879.6, 3961771.2], [624886.0, 3961770.9], [624889.1, 3961771.2], [624896.4, 3961788.0], [624901.3, 3961797.3], [624904.1, 3961811.2], [624906.5, 3961821.6], [624907.0, 3961829.6], [624921.7, 3961844.6], [624941.2, 3961866.5]]
+ },
+ {
+  "name": "HKH-PK-2020 polygon 4246 (Shigar)",
+  "area": "shigar",
+  "label_index": 4246,
+  "OBJECTID_1": 4247,
+  "shape_area_m2": 6828,
+  "reason": "No water: NDWI > 0.2 on fewer than 2 % of its pixels, and no lake seen on the image. Found by Arsalan's scan of every labelled outline in the tiles (>= 5,400 m2, checked on the image); team decision 30 Nov 2026: ignore wrong labels in all three TEST areas (Shigar, Chitral, west Gilgit) so both exams are treated alike. Training-area labels are kept as they were (models were trained on them).",
+  "rule": "Excluded only because the outline breaks what any lake must be (level water surface on near-flat ground), not because a model disagreed with it.",
+  "ring": [[611896.7, 3941704.5], [611897.7, 3941719.5], [611906.7, 3941734.2], [611918.4, 3941744.8], [611935.1, 3941753.8], [611947.3, 3941759.0], [611958.4, 3941761.6], [611970.3, 3941759.2], [611974.7, 3941755.4], [611977.8, 3941745.5], [611975.2, 3941731.9], [611970.3, 3941721.5], [611960.5, 3941708.3], [611955.8, 3941699.3], [611951.4, 3941689.2], [611949.9, 3941671.9], [611951.4, 3941663.4], [611954.3, 3941649.2], [611951.9, 3941638.3], [611944.5, 3941627.5], [611938.8, 3941619.7], [611934.4, 3941614.0], [611932.3, 3941610.2], [611926.6, 3941618.9], [611919.4, 3941625.9], [611922.0, 3941640.1], [611920.9, 3941655.1], [611905.4, 3941670.1], [611896.4, 3941685.9], [611896.7, 3941704.5]]
+ },
+ {
+  "name": "HKH-PK-2020 polygon 4247 (Shigar)",
+  "area": "shigar",
+  "label_index": 4247,
+  "OBJECTID_1": 4248,
+  "shape_area_m2": 6851,
+  "reason": "No water: NDWI > 0.2 on fewer than 2 % of its pixels, and no lake seen on the image. Found by Arsalan's scan of every labelled outline in the tiles (>= 5,400 m2, checked on the image); team decision 30 Nov 2026: ignore wrong labels in all three TEST areas (Shigar, Chitral, west Gilgit) so both exams are treated alike. Training-area labels are kept as they were (models were trained on them).",
+  "rule": "Excluded only because the outline breaks what any lake must be (level water surface on near-flat ground), not because a model disagreed with it.",
+  "ring": [[610154.9, 3942839.3], [610160.3, 3942842.8], [610170.3, 3942840.1], [610176.2, 3942837.0], [610193.1, 3942833.3], [610202.4, 3942829.6], [610220.9, 3942822.9], [610228.7, 3942819.8], [610241.3, 3942815.2], [610252.7, 3942812.9], [610264.2, 3942812.8], [610263.9, 3942808.0], [610261.3, 3942805.0], [610256.2, 3942801.8], [610250.5, 3942797.7], [610243.1, 3942792.1], [610223.1, 3942776.4], [610210.6, 3942762.4], [610202.6, 3942755.2], [610196.2, 3942751.7], [610191.2, 3942750.5], [610182.2, 3942751.0], [610176.1, 3942754.3], [610168.6, 3942756.5], [610163.4, 3942754.5], [610156.6, 3942752.2], [610149.3, 3942754.3], [610147.9, 3942758.3], [610140.0, 3942764.0], [610137.2, 3942769.3], [610135.5, 3942775.2], [610134.6, 3942785.7], [610149.1, 3942798.7], [610154.5, 3942808.5], [610157.2, 3942817.4], [610157.1, 3942827.0], [610154.9, 3942839.3]]
+ },
+ {
+  "name": "HKH-PK-2020 polygon 4248 (Shigar)",
+  "area": "shigar",
+  "label_index": 4248,
+  "OBJECTID_1": 4249,
+  "shape_area_m2": 10117,
+  "reason": "No water: NDWI > 0.2 on fewer than 2 % of its pixels, and no lake seen on the image. Found by Arsalan's scan of every labelled outline in the tiles (>= 5,400 m2, checked on the image); team decision 30 Nov 2026: ignore wrong labels in all three TEST areas (Shigar, Chitral, west Gilgit) so both exams are treated alike. Training-area labels are kept as they were (models were trained on them).",
+  "rule": "Excluded only because the outline breaks what any lake must be (level water surface on near-flat ground), not because a model disagreed with it.",
+  "ring": [[610419.9, 3942681.0], [610423.0, 3942673.3], [610421.7, 3942664.2], [610416.0, 3942653.9], [610406.2, 3942642.0], [610390.9, 3942627.0], [610377.0, 3942615.1], [610364.6, 3942607.1], [610352.2, 3942602.7], [610331.8, 3942618.0], [610324.0, 3942623.7], [610319.6, 3942629.3], [610317.8, 3942640.5], [610320.4, 3942653.9], [610325.0, 3942662.2], [610329.4, 3942670.2], [610331.8, 3942680.0], [610336.9, 3942691.1], [610339.8, 3942697.6], [610345.7, 3942706.9], [610357.1, 3942717.5], [610367.7, 3942723.7], [610382.7, 3942729.6], [610405.4, 3942730.6], [610423.5, 3942727.5], [610442.3, 3942720.0], [610450.1, 3942706.9], [610444.2, 3942699.6], [610436.9, 3942692.4], [610419.9, 3942681.0]]
+ },
+ {
+  "name": "HKH-PK-2020 polygon 5538 (Shigar)",
+  "area": "shigar",
+  "label_index": 5538,
+  "OBJECTID_1": 5539,
+  "shape_area_m2": 47853,
+  "reason": "No water: NDWI > 0.2 on fewer than 2 % of its pixels, and no lake seen on the image. Found by Arsalan's scan of every labelled outline in the tiles (>= 5,400 m2, checked on the image); team decision 30 Nov 2026: ignore wrong labels in all three TEST areas (Shigar, Chitral, west Gilgit) so both exams are treated alike. Training-area labels are kept as they were (models were trained on them).",
+  "rule": "Excluded only because the outline breaks what any lake must be (level water surface on near-flat ground), not because a model disagreed with it.",
+  "ring": [[625912.0, 3961019.4], [625923.1, 3961064.6], [625939.0, 3961087.6], [625948.5, 3961130.1], [625971.9, 3961148.8], [625985.8, 3961146.4], [625989.4, 3961131.3], [626002.5, 3961123.8], [625997.3, 3961105.1], [626010.0, 3961076.5], [626018.0, 3961039.2], [626021.5, 3961018.6], [626012.8, 3961009.5], [626006.5, 3960992.4], [626007.3, 3960980.9], [626010.0, 3960968.6], [625998.5, 3960941.2], [626007.3, 3960918.2], [626013.6, 3960886.4], [626013.6, 3960863.4], [626004.9, 3960841.6], [625981.9, 3960821.3], [625956.1, 3960800.3], [625939.4, 3960800.7], [625922.3, 3960776.9], [625885.0, 3960745.1], [625873.1, 3960749.1], [625873.1, 3960735.2], [625830.6, 3960712.2], [625804.8, 3960696.3], [625799.7, 3960708.2], [625816.4, 3960716.2], [625842.2, 3960798.7], [625829.1, 3960826.9], [625834.2, 3960858.6], [625827.9, 3960877.3], [625832.6, 3960893.6], [625838.6, 3960901.5], [625839.0, 3960927.3], [625849.7, 3960932.1], [625861.2, 3960953.1], [625882.2, 3960960.2], [625901.3, 3961001.9], [625903.3, 3961001.9], [625908.0, 3961013.8], [625912.0, 3961019.4]]
+ },
+ {
+  "name": "HKH-PK-2020 polygon 701 (Chitral)",
+  "area": "chitral",
+  "label_index": 701,
+  "OBJECTID_1": 702,
+  "shape_area_m2": 8023,
+  "reason": "No water: NDWI > 0.2 on fewer than 2 % of its pixels, and no lake seen on the image. Found by Arsalan's scan of every labelled outline in the tiles (>= 5,400 m2, checked on the image); team decision 30 Nov 2026: ignore wrong labels in all three TEST areas (Shigar, Chitral, west Gilgit) so both exams are treated alike. Training-area labels are kept as they were (models were trained on them).",
+  "rule": "Excluded only because the outline breaks what any lake must be (level water surface on near-flat ground), not because a model disagreed with it.",
+  "ring": [[183517.2, 4011727.1], [183509.8, 4011724.9], [183509.8, 4011725.2], [183507.2, 4011736.6], [183503.5, 4011745.5], [183504.7, 4011748.7], [183506.9, 4011757.9], [183514.5, 4011769.0], [183526.2, 4011780.6], [183531.2, 4011786.9], [183540.9, 4011793.9], [183550.4, 4011796.3], [183567.5, 4011789.9], [183580.8, 4011784.1], [183589.5, 4011779.6], [183600.2, 4011781.6], [183606.9, 4011788.5], [183623.4, 4011803.1], [183632.6, 4011806.5], [183633.8, 4011800.4], [183646.0, 4011798.3], [183657.1, 4011791.0], [183682.7, 4011786.8], [183687.2, 4011778.9], [183678.9, 4011767.8], [183671.1, 4011754.7], [183662.8, 4011742.6], [183652.3, 4011739.9], [183636.5, 4011736.6], [183624.6, 4011737.3], [183608.9, 4011740.3], [183599.7, 4011742.2], [183589.0, 4011751.1], [183577.4, 4011756.5], [183564.0, 4011759.7], [183554.8, 4011755.9], [183549.2, 4011745.3], [183539.6, 4011735.3], [183517.2, 4011727.1]]
+ },
+ {
+  "name": "HKH-PK-2020 polygon 7075 (Gilgit West)",
+  "area": "gilgit_west",
+  "label_index": 7075,
+  "OBJECTID_1": 7076,
+  "shape_area_m2": 6433,
+  "reason": "No water: NDWI > 0.2 on fewer than 2 % of its pixels, and no lake seen on the image. Found by Arsalan's scan of every labelled outline in the tiles (>= 5,400 m2, checked on the image); team decision 30 Nov 2026: ignore wrong labels in all three TEST areas (Shigar, Chitral, west Gilgit) so both exams are treated alike. Training-area labels are kept as they were (models were trained on them).",
+  "rule": "Excluded only because the outline breaks what any lake must be (level water surface on near-flat ground), not because a model disagreed with it.",
+  "ring": [[341520.3, 4054452.8], [341512.8, 4054453.3], [341505.4, 4054455.3], [341504.6, 4054455.4], [341497.7, 4054459.4], [341502.8, 4054472.2], [341512.8, 4054484.6], [341512.8, 4054491.0], [341501.5, 4054494.9], [341479.4, 4054490.3], [341473.3, 4054495.4], [341461.5, 4054503.7], [341464.0, 4054517.9], [341473.3, 4054533.6], [341484.3, 4054544.4], [341501.1, 4054540.2], [341513.5, 4054547.7], [341536.2, 4054541.5], [341567.2, 4054524.1], [341580.3, 4054504.2], [341617.6, 4054459.4], [341602.1, 4054465.2], [341584.1, 4054476.6], [341571.3, 4054481.0], [341560.8, 4054485.2], [341544.4, 4054489.8], [341538.1, 4054496.6], [341529.1, 4054492.0], [341521.3, 4054474.6], [341520.3, 4054452.8]]
  }
 ]

@@ -186,7 +186,7 @@ Why Colab: tiles must land on the shared Google Drive for Ibad, and the U-Net ne
 2. Whole tiles, learning rate falling (cosine), 160 passes: 0.898, steady, still rising slowly. Not passed.
 3. The same tiles cut to their 128 × 128 window with most lake (4x faster), cosine, 237 passes: **0.995**. 24 wrong pixels of 4,571, all at lake edges; moving the prediction by one pixel in any direction drops it to 0.75-0.79, so image and label are aligned. So runs 1 and 2 stopped too early; there is no sign of a bug.
 
-**Changes from the plan above:** tiles are read once into a local cache (16-bit) instead of being copied; validation uses the best F1 over all cut-offs; CV groups are folds {1}, {0, 3}, {2, 4} (33 / 36 / 31 % of the training lake pixels). Excluding wrong labels (`src/label_exclusions.json`) is ON since 30 Nov (Chitral polygon 564). 63 tests pass.
+**Changes from the plan above:** tiles are read once into a local cache (16-bit) instead of being copied; validation uses the best F1 over all cut-offs; CV groups are folds {1}, {0, 3}, {2, 4} (33 / 36 / 31 % of the training lake pixels). Excluding wrong labels (`src/label_exclusions.json`) is ON since 30 Nov: test-area outlines Shigar 4232 4246 4247 4248 5538, Chitral 564 701, west Gilgit 7075 (training labels unchanged). 63 tests pass.
 
 **Not tested yet:** GPU / mixed precision and the pretrained encoder (both first used in Phase 6: do a one-epoch trial first).
 

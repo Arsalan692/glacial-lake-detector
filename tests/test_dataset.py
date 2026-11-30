@@ -129,11 +129,12 @@ def test_lake_sampler_draws_half_lake_tiles(data):
     assert 0.46 < (drawn == 0).mean() < 0.54
 
 
-def test_exclusions_file_holds_the_agreed_chitral_polygon():
+def test_exclusions_file_holds_the_agreed_test_area_polygons():
     ex = D.load_exclusions()
-    assert [e["label_index"] for e in ex] == [564] and ex[0]["area"] == "chitral"
+    assert [e["label_index"] for e in ex] == [564, 4232, 4246, 4247, 4248, 5538, 701, 7075]
+    assert {e["area"] for e in ex} == {"chitral", "shigar", "gilgit_west"}   # test areas only
     ring = np.asarray(ex[0]["ring"])
-    assert (ring[0] == ring[-1]).all() and len(ring) == 11
+    assert (ring[0] == ring[-1]).all() and len(ring) == 11 and all(e["ring"][0] == e["ring"][-1] for e in ex)
 
 
 def test_exclusions_ignore_exactly_the_outline(data, tmp_path):

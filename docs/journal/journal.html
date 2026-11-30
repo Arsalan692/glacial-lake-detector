@@ -963,7 +963,7 @@
  </svg>
  <div class="grid2">
   <div class="box how"><span class="lbl">What we changed</span>The outline is in <code>src/label_exclusions.json</code>. One file for everything: the pixel table, the U-Net training and the tile scores all ignore it, so ML and U-Net are graded on the same land. Notebooks 04 and 05 were re-run; training scores came out identical.</div>
-  <div class="box how"><span class="lbl">Our rule</span>A label is removed only if it breaks what any lake must be — level water on near-flat ground — never because a model disagrees. The paper reports Chitral both ways.</div>
+  <div class="box how"><span class="lbl">Our rule</span>A label is removed only if it breaks what any lake must be, never because a model disagrees. Later the same day: 7 more no-water outlines in the test areas (Shigar 5, Chitral 1, west Gilgit 1) — removed too, decided before seeing any tile score; training labels kept.</div>
  </div>
  <div class="box res"><span class="lbl">What it means</span>Our first answer flips: <b>Chitral is not harder, it is easier</b> — its lakes are clear water, Shigar's are murky glacier ponds. The <b>type of lake</b> matters more than the mountain range. Whether the Hindu Kush is harder in other ways (false alarms, small lakes) is now a question for the tiles.</div>
  <div class="box say"><span class="lbl">Say it in the presentation</span>“We found a wrong label in a published dataset — a snowy slope marked as a lake. Without it, our Karakoram-trained models find 94 % of Hindu Kush lake pixels, more than in Shigar. Checking the answer key mattered as much as the model.”</div>
