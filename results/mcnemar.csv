@@ -1,0 +1,13 @@
+version,area,opponent,only_unet,only_opponent,p_value
+original,shigar,xgb,85,301,2.0386915488145776e-29
+original,chitral,xgb,71,67,0.7985445343004955
+original,gilgit_west,xgb,54,24,0.0009010035205219422
+agreed,shigar,xgb,85,301,2.0386915488145776e-29
+agreed,chitral,xgb,71,67,0.7985445343004955
+agreed,gilgit_west,xgb,54,24,0.0009010035205219422
+original,shigar,lgbm,193,120,4.3722538297051674e-05
+original,chitral,lgbm,120,32,3.5310899315497615e-13
+original,gilgit_west,lgbm,104,14,3.6166024407626366e-18
+agreed,shigar,lgbm,193,120,4.3722538297051674e-05
+agreed,chitral,lgbm,120,32,3.5310899315497615e-13
+agreed,gilgit_west,lgbm,104,14,3.6166024407626366e-18

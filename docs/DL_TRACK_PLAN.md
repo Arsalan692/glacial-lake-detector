@@ -11,7 +11,7 @@ The step-by-step plan for Arsalan's part of the team plan ([IMPLEMENTATION_PLAN.
 
 ---
 
-## Status at a glance (last updated 29 Nov)
+## Status at a glance (last updated 30 Nov, evening)
 
 | Phase | What | Who runs it | Status |
 |---|---|---|---|
@@ -23,7 +23,7 @@ The step-by-step plan for Arsalan's part of the team plan ([IMPLEMENTATION_PLAN.
 | 5 | U-Net code `src/dataset.py`, `src/unet.py` | Claude | ✅ done (30 Nov, laptop only; GPU first used in Phase 6) |
 | 6 | U-Net experiments (7 runs) | Arsalan (Colab GPU) | ✅ done (30 Nov) |
 | 7 | Change-year tiles (2019, 2025) | Arsalan (Colab) | ✅ 10,782 of 10,782 tiles (30 Nov) |
-| 8 | Score every model, figures | Arsalan + Claude | 🟡 notebook 08 written and tested on fake predictions; needs Ibad's predictions |
+| 8 | Score every model, figures | Arsalan + Claude | ✅ done (30 Nov): all 7 models scored, results in `results/`, see `HANDOVER.md` |
 | 9 | Paper sections and slides | Claude drafts, Arsalan edits | ⬜ |
 
 **Order of work:** 0 → 1 → 2 → 3 → 4 (Ibad needs the test tiles) → 5 → 6 → 7 → 8 → 9. Phase 5 can be written while phase 4 downloads.
@@ -247,15 +247,15 @@ Why Colab: tiles must land on the shared Google Drive for Ibad, and the U-Net ne
 
 ---
 
-## Phase 8 — Score every model, figures 🔒 WAITING (needs Ibad's predictions, Mon evening)
+## Phase 8 — Score every model, figures ✅ DONE (30 Nov)
 
 **Goal:** the comparison that answers the research question.
 
-- [ ] Run notebook 08 for all 7 models × test areas → `results/comparison.csv`, `results/lake_detection.csv`.
-- [ ] Tables: strict and fair scores; recall, detection by size, false alarms per km² next to F1.
-- [ ] Transfer gap (Shigar − Chitral) for F1, detection rate and false alarms per km²; west Gilgit as a third bar if it exists.
-- [ ] McNemar: best tree model vs U-Net in Chitral; bootstrap confidence intervals over blocks.
-- [ ] Figures: comparison table, transfer-gap bar chart, detection by lake size, false alarms by type, 6-tile gallery (image | truth | U-Net | best tree model).
+- [x] Run notebook 08 for all 7 models × test areas → `results/comparison.csv`, `results/lake_detection.csv`.
+- [x] Tables: strict and fair scores; recall, detection by size, false alarms per km² next to F1.
+- [x] Transfer gap (Shigar − Chitral) for F1, detection rate and false alarms per km²; west Gilgit as a third bar if it exists.
+- [x] McNemar: XGBoost (main) and LightGBM (second) vs U-Net; bootstrap confidence intervals over blocks.
+- [x] Figures: comparison (F1, lakes found, false alarms), detection by lake size, false alarms by type, 6-tile gallery. The transfer gap is a table (`results/transfer_gap.csv`).
 
 **Done when:** the results CSVs and figures are in `results/` and `figures/` and pushed.
 
@@ -263,7 +263,7 @@ Why Colab: tiles must land on the shared Google Drive for Ibad, and the U-Net ne
 - Two label versions are always reported: original and agreed (`label_exclusions.json`, 8 outlines in the test areas; Ibad agreed 30 Nov).
 - **Cut-off search extended (30 Nov):** the search could not choose a cut-off above 0.995; XGBoost and LightGBM were stuck there (F1 0.56 and 0.50 on the 600 training tiles). It now also tries 80 finer cut-offs above 0.995. Cut-offs are chosen on training tiles only. Notebook 06 was changed to write everything of this second run under `_v2` names; the first run is not used.
 - All models are scored on the same pixels (an empty prediction counts as "not lake"); incomplete models are left out, never scored partly.
-- U-Net is compared with XGBoost (best tree model in notebook 05's cross-validation).
+- U-Net is compared with XGBoost (best tree model in notebook 05's cross-validation) and, added on 30 Nov after the cut-offs and before any test score, with LightGBM (best tree model on the 600 training tiles).
 - Example tiles are picked by a fixed rule (most lake pixels, median lake pixels).
 
 ---

@@ -1,0 +1,2 @@
+model,threshold,f1,n_lake_px,n_px
+unet,0.77,0.8803233901573684,42229,33207373

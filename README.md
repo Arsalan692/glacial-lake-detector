@@ -4,7 +4,7 @@
 
 Northern Pakistan has about 8,800 mapped glacial lakes. Some can burst and flood the valleys below (glacial lake outburst floods, GLOFs), yet they are still mapped largely by hand. We train six machine-learning models and a U-Net on satellite data from one mountain region, then test them in valleys and mountain ranges they never saw.
 
-> **Status (30 Nov 2026):** data, training and cut-off selection are done, and the models are predicting the test areas. Test scores will be added once notebook 08 has run.
+> **Status (30 Nov 2026):** all experiments and the scoring are done. The paper and the slides are next. Team members: start with [HANDOVER.md](HANDOVER.md).
 
 ![Map of the study basins and the labelled lakes](docs/journal/img/basins_overview.jpg)
 
@@ -69,18 +69,44 @@ Labels, tiles, models and predictions are **not** in this repository. They are o
 - **Wrong labels are reported openly.** Eight outlines in the test areas show no water and are ignored ([list and reasons](src/label_exclusions.json)). This was decided before any test score on tiles was seen, and scores are given with and without them.
 - **Uncertainty is shown:** bootstrap intervals over blocks, and a McNemar test on lakes.
 
-## Results so far (training land only)
+## Results
 
-Best F1 of each model on the 600 training tiles, predicted by models that never saw those tiles. The cut-off is chosen on the same tiles, so these values are a little optimistic. **They are not test results.**
+Test areas, pixels inside the 2 km zone, with the 8 wrong outlines ignored ("agreed" labels). F1 with a 95 % interval (bootstrap over 20 km blocks); best value in bold.
 
-| Model | U-Net | Logistic reg. | SVM | LightGBM | Random Forest | XGBoost | Otsu |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| F1 | 0.880 | 0.817 | 0.800 | 0.779 | 0.752 | 0.576 | 0.037 |
-| Cut-off | 0.770 | 0.990 | 0.940 | 0.9998 | 0.955 | 0.9965 | 1.000* |
+| Model | Shigar (same range) | Chitral (Hindu Kush) | West Gilgit (middle test) |
+|---|---:|---:|---:|
+| U-Net | **0.604** [0.491, 0.647] | **0.746** [0.581, 0.831] | **0.881** [0.850, 0.908] |
+| SVM | 0.572 [0.432, 0.628] | 0.659 [0.466, 0.768] | 0.840 [0.803, 0.870] |
+| LightGBM | 0.478 [0.356, 0.535] | 0.618 [0.425, 0.751] | 0.802 [0.736, 0.845] |
+| Random Forest | 0.487 [0.377, 0.544] | 0.482 [0.261, 0.616] | 0.825 [0.763, 0.867] |
+| XGBoost | 0.394 [0.274, 0.454] | 0.447 [0.252, 0.569] | 0.801 [0.728, 0.844] |
+| Logistic regression | 0.366 [0.192, 0.468] | 0.653 [0.441, 0.763] | 0.821 [0.780, 0.857] |
+| Otsu threshold | 0.000 | 0.000 | 0.008 |
 
-\* Otsu's cut-off is at the end of the search range. Snow has an even higher MNDWI than lakes, so one threshold cannot separate them on whole tiles.
+F1 depends on how common lakes are, so these two measures go with it. Lakes found (at least half of the lake's pixels) and false alarms (m² wrongly called lake per km²):
 
-The tuning and cross-validation results of the ML models are in [`results/ml_results_summary.txt`](results/ml_results_summary.txt). They use a pixel table that is half lake and half not lake, so they rank the ML models but cannot be compared with scores on whole tiles.
+| Model | Found: Shigar | Found: Chitral | Found: west Gilgit | False alarms: Shigar | False alarms: Chitral | False alarms: west Gilgit |
+|---|---:|---:|---:|---:|---:|---:|
+| U-Net | 27.0 % | **41.0 %** | **61.2 %** | 158 | 140 | 198 |
+| SVM | 24.0 % | 30.9 % | 55.7 % | 136 | 196 | 141 |
+| LightGBM | 22.5 % | 21.2 % | 37.5 % | 128 | 72 | 70 |
+| Random Forest | 33.7 % | 25.7 % | 46.7 % | 306 | 333 | 153 |
+| XGBoost | **40.4 %** | 40.1 % | 53.3 % | 728 | 495 | 325 |
+| Logistic regression | 9.7 % | 19.6 % | 49.1 % | 404 | 164 | 150 |
+
+![F1, lakes found and false alarms of all models](figures/fig_model_comparison.png)
+
+**What we found**
+
+- **No consistent drop from Shigar to Chitral.** Most models score the same or higher in Chitral. The intervals are wide and there is one basin per condition, so this is not proof that models transfer everywhere.
+- **Lake size seems to matter more than the mountain range.** 93 % of Shigar's scored lakes are smaller than 5,400 m², 84 % in Chitral and 39 % in west Gilgit. The U-Net finds 74 to 83 % of the larger lakes, but only 23 to 33 % of the tiny ones.
+- **The U-Net has the highest F1 in all three areas.** Its interval overlaps with the SVM's.
+- **XGBoost finds more lakes than the U-Net in Shigar,** with 4.6 times the false alarms.
+- **One wrong label matters.** With the published labels, the U-Net's F1 in Chitral is 0.675 instead of 0.746; it is first either way.
+
+Both label versions, all measures, the transfer gap, the McNemar tests and the limitations: [HANDOVER.md](HANDOVER.md) and [`results/comparison.csv`](results/comparison.csv). Cut-offs: [ML](results/thresholds_ml_v2.csv), [U-Net](results/thresholds_unet.csv). Otsu fails because snow has an even higher MNDWI than lakes.
+
+The tuning and cross-validation results of the ML models are in [`results/ml_results_summary.txt`](results/ml_results_summary.txt). They use a pixel table that is half lake and half not lake, so they rank the ML models but cannot be compared with the scores above.
 
 ## Notebooks
 
@@ -92,10 +118,10 @@ The tuning and cross-validation results of the ML models are in [`results/ml_res
 | 03b | [Change tiles](notebooks/03b_change_tiles.ipynb) | the same tiles for 2019 and 2025 | Arsalan | ✅ |
 | 04 | [EDA and preprocessing](notebooks/04_eda_preprocessing.ipynb) | missing values, distributions, scaling | Ibad | ✅ |
 | 05 | [ML models](notebooks/05_ml_models.ipynb) | tuning, cross-validation, ablation, SHAP | Ibad | ✅ |
-| 06 | [ML predictions](notebooks/06_ml_predict_tiles.ipynb) | cut-offs and test-tile maps of 6 models | Ibad | 🟡 running |
+| 06 | [ML predictions](notebooks/06_ml_predict_tiles.ipynb) | cut-offs and test-tile maps of 6 models | Ibad (second run: Arsalan) | ✅ |
 | 07 | [U-Net](notebooks/07_unet.ipynb) | tuning, cross-validation, training, prediction | Arsalan | ✅ |
-| 08 | [Evaluation](notebooks/08_evaluate_compare.ipynb) | scores all models, transfer gap, figures | Arsalan | 🟡 waits for 06 |
-| 09 | Lake change 2019 to 2025 | lake growth | Ibad | ⬜ planned |
+| 08 | [Evaluation](notebooks/08_evaluate_compare.ipynb) | scores all models, transfer gap, figures | Arsalan | ✅ |
+| 09 | Lake change 2019 to 2025 | lake growth | Ibad | ⬜ not started, optional |
 
 ## Run it
 
@@ -130,12 +156,14 @@ src/
   evaluate.py         scores all models the same way
   block_folds.csv     the cross-validation blocks
 tests/                laptop tests
-results/              small result tables
+results/              result tables
+figures/              result figures
 docs/                 plans, journal, literature log
 ```
 
 ## Read more
 
+- [Handover](HANDOVER.md): all results, what they mean, what is left
 - [Project journal](docs/PROJECT_JOURNAL.md): what we did and why, in plain words
 - [Implementation plan](IMPLEMENTATION_PLAN.md) and [deep-learning track plan](docs/DL_TRACK_PLAN.md)
 - [Team brief (PDF)](docs/Glacial_Lake_Team_Brief.pdf) and [literature log](docs/RESEARCH_LOG.md)
