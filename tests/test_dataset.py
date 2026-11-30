@@ -129,9 +129,15 @@ def test_lake_sampler_draws_half_lake_tiles(data):
     assert 0.46 < (drawn == 0).mean() < 0.54
 
 
-def test_exclusions_are_off_by_default_and_ignore_exactly_the_outline(data, tmp_path):
+def test_exclusions_file_holds_the_agreed_chitral_polygon():
+    ex = D.load_exclusions()
+    assert [e["label_index"] for e in ex] == [564] and ex[0]["area"] == "chitral"
+    ring = np.asarray(ex[0]["ring"])
+    assert (ring[0] == ring[-1]).all() and len(ring) == 11
+
+
+def test_exclusions_ignore_exactly_the_outline(data, tmp_path):
     root, index, cache, _ = data
-    assert D.load_exclusions() == []
     x0, _, _, y1 = T.cell_bounds(180, 1560)
     ring = [[x0 + 300, y1 - 100], [x0 + 400, y1 - 100], [x0 + 400, y1 - 200], [x0 + 300, y1 - 200], [x0 + 300, y1 - 100]]
     c = D.build_cache(index, str(tmp_path / "excl"), tiles_dir=root, exclusions=[{"name": "t", "ring": ring}], verbose=False)

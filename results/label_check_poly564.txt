@@ -1,0 +1,50 @@
+Check of HKH-PK-2020 polygon index 564 (Chitral), run in Colab on 30 Nov 2026 with pixels_2020.csv and the notebook 05 final models.
+Polygon location (from Arsalan's check): x 209,700 / y 4,006,300, EPSG:32643. "poly564" = Chitral lake pixels within 1 km of that point.
+
+Chitral lake pixels within 500 m: 443 | 1,000 m: 445 | 1,500 m: 480 | 3,000 m: 564  (of 2,500)
+
+CHK2: median clue values
+           poly564  other Chitral lakes  Shigar lakes
+slope        37.18                 4.29          7.66
+elevation  4790.07              4260.31       4083.36
+NDWI          0.02                 0.55          0.15
+MNDWI         0.66                 0.62          0.11
+VV          -13.02               -16.03        -10.49
+B3            0.31                 0.18          0.17
+B11           0.06                 0.03          0.12
+hillshade   161.00               203.00        205.00
+height range inside poly564: 496 m | share NDWI>0.2: 0.011 (other Chitral lakes: 0.753) | share MNDWI>0: 0.751
+Reading: steep (37 deg), not level (496 m range), bright in green (B3) and dark in SWIR = snow. MNDWI is high because snow also has high MNDWI.
+
+CHK3: share of lake pixels found (recall), notebook 05 final models
+        Shigar  Chitral as before  poly564 pixels found  Chitral without poly564  gap before  gap after
+logreg   0.873              0.769                 0.013                    0.933       0.104     -0.060
+otsu     0.384              0.710                 0.640                    0.726      -0.326     -0.341
+rf       0.849              0.766                 0.000                    0.932       0.082     -0.084
+xgb      0.846              0.775                 0.000                    0.943       0.071     -0.097
+lgbm     0.844              0.775                 0.000                    0.943       0.069     -0.099
+svm      0.826              0.768                 0.020                    0.930       0.058     -0.104
+
+CHK4: lake pixels on steep ground, per area
+             lake pixels  slope>20  slope>30  slope>30 & NDWI<0.1
+chitral             2500       439       295                  241
+gilgit_east         3000        53        13                   11
+gilgit_west         1500        33         5                    2
+hunza               7000       761       487                  318
+shigar              2500       266       130                   83
+
+CHK5: where the steep, non-watery lake pixels bunch up (1 km cells, top 12)
+chitral  209_4006    159
+hunza    517_4047     67
+chitral  210_4006     47
+hunza    559_4045     38
+chitral  209_4005     25
+shigar   625_3960     23
+hunza    516_4046     19
+hunza    513_3999     16
+hunza    520_3996     16
+hunza    514_3999     13
+hunza    515_3998     12
+hunza    474_4036     10
+cells with any: chitral 7, gilgit_east 4, gilgit_west 2, hunza 41, shigar 24
+Reading: Chitral's are almost all polygon 564. Hunza has a smaller possible bunch around x 516-517 km / y 4046-4047 km (~86 pixels, 1.2 % of Hunza lake pixels) worth a look; the rest are scattered (likely lake edges next to cliffs on the 30 m DEM).

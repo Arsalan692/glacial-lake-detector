@@ -368,18 +368,23 @@ BAND_SAMPLE_TYPE = BAND_LABEL + 1                  # 16
 BAND_BLOCK_ID = BAND_LABEL + 2                     # 17
 
 
-def load_area(index, area, model, tiles_dir=None, pred_dir=None, year=2020):
+def load_area(index, area, model, tiles_dir=None, pred_dir=None, year=2020, exclusions=None):
     """Read label, sample_type, block_id and prediction for every tile of an area.
 
     index: DataFrame of tiles/<year>/index.csv.
+    exclusions: wrong-label outlines; None = src/label_exclusions.json, [] = none.
+    Pixels inside them get label NaN, so no score (strict or fair) counts them.
     Returns dict {(col, row): {"label", "sample_type", "block_id", "pred"}}.
     Tiles without a prediction file are reported, not silently skipped.
     """
     import os
     import rasterio
 
+    from src.dataset import exclusion_mask, load_exclusions
+
     tiles_dir = tiles_dir or config.TILES_DIR
     pred_dir = pred_dir or config.PRED_DIR
+    exclusions = load_exclusions() if exclusions is None else exclusions
     rows = index[index["area"] == area]
     out, missing = {}, []
     for r in rows.itertuples():
@@ -392,6 +397,10 @@ def load_area(index, area, model, tiles_dir=None, pred_dir=None, year=2020):
             label = src.read(BAND_LABEL)
             stype = src.read(BAND_SAMPLE_TYPE)
             block = src.read(BAND_BLOCK_ID)
+        if exclusions:                       # wrong labels: not scored at all (NaN)
+            bad = exclusion_mask(exclusions, int(r.col), int(r.row))
+            label, stype = label.astype(np.float32), stype.astype(np.float32)
+            label[bad], stype[bad] = np.nan, np.nan
         with rasterio.open(pred_path) as src:
             pred = src.read(1)
         out[(int(r.col), int(r.row))] = {

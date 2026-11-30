@@ -1,0 +1,12 @@
+[
+ {
+  "name": "HKH-PK-2020 polygon 564 (Chitral)",
+  "area": "chitral",
+  "label_index": 564,
+  "OBJECTID_1": 565,
+  "shape_area_m2": 596582,
+  "reason": "Not a lake: a snow-covered mountainside. Median slope 37 deg, 496-506 m between its lowest and highest pixel, NDWI > 0.2 on 1 % of its pixels (other Chitral lakes: 75 %). Found by Arsalan, confirmed by Ibad (30 Nov 2026); team decision: ignore it in all scoring.",
+  "rule": "Excluded only because the outline breaks what any lake must be (level water surface on near-flat ground), not because a model disagreed with it.",
+  "ring": [[209184.3, 4006461.1], [209503.0, 4006648.2], [209839.6, 4006689.4], [210149.9, 4006484.1], [210141.1, 4006188.7], [209976.0, 4005963.5], [209705.4, 4005883.2], [209494.2, 4005864.4], [209377.5, 4005906.6], [209358.4, 4005931.7], [209184.3, 4006461.1]]
+ }
+]

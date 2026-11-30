@@ -285,3 +285,44 @@ def test_score_tiles_end_to_end():
     assert len(r["lakes"]) == 2
     assert r["false_alarm_rates"]["shadow"] == 1.0
     assert set(r["block_counts"]) == {0, 1}
+
+
+# ---------------------------------------------------------------------------
+# Wrong labels (src/label_exclusions.json)
+# ---------------------------------------------------------------------------
+def test_load_area_ignores_pixels_inside_an_excluded_outline(tmp_path):
+    rasterio = pytest.importorskip("rasterio")
+    import pandas as pd
+    from src import tiles as T
+
+    col, row, area = 100, 1500, "chitral"
+    tid = T.make_tile_id(area, col, row)
+    arr = np.zeros((17, 256, 256), dtype=np.float32)
+    arr[14, 10:20, 30:40] = 1                         # a "lake" that is really a wrong label
+    arr[14, 100:110, 100:110] = 1                     # a real lake
+    arr[16] = T.tile_block_id(col, row)
+    T.write_geotiff(T.tile_path(str(tmp_path / "tiles"), 2020, area, tid), arr, col, row)
+    pred_path = tmp_path / "pred" / "m" / area / f"{tid}.tif"
+    pred_path.parent.mkdir(parents=True)
+    pred = np.zeros((1, 256, 256), dtype=np.uint8)
+    with rasterio.open(pred_path, "w", driver="GTiff", width=256, height=256, count=1, dtype="uint8") as dst:
+        dst.write(pred)
+    x0, _, _, y1 = T.cell_bounds(col, row)
+    ring = [[x0 + 300, y1 - 100], [x0 + 400, y1 - 100], [x0 + 400, y1 - 200], [x0 + 300, y1 - 200], [x0 + 300, y1 - 100]]
+    index = pd.DataFrame([{"tile_id": tid, "area": area, "col": col, "row": row, "block_id": 0}])
+    kw = dict(tiles_dir=str(tmp_path / "tiles"), pred_dir=str(tmp_path / "pred"))
+    plain = M.load_area(index, area, "m", exclusions=[], **kw)[(col, row)]
+    fixed = M.load_area(index, area, "m", exclusions=[{"name": "t", "ring": ring}], **kw)[(col, row)]
+    assert np.nansum(plain["label"] == 1) == 200 and np.nansum(fixed["label"] == 1) == 100
+    assert np.isnan(fixed["label"][10:20, 30:40]).all() and np.isnan(fixed["sample_type"][10:20, 30:40]).all()
+
+
+def test_pixel_table_drops_only_pixels_inside_the_outline_of_that_area():
+    import pandas as pd
+    from src.preprocess import drop_excluded_labels
+
+    ring = [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]]
+    df = pd.DataFrame({"area": ["chitral", "chitral", "shigar"], "x": [5.0, 50.0, 5.0], "y": [5.0, 5.0, 5.0]})
+    out = drop_excluded_labels(df, [{"name": "t", "area": "chitral", "ring": ring}], verbose=False)
+    assert out[["area", "x"]].values.tolist() == [["chitral", 50.0], ["shigar", 5.0]]
+    assert len(drop_excluded_labels(df, [], verbose=False)) == 3

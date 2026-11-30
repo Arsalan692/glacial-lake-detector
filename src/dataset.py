@@ -13,9 +13,9 @@ Owner: Arsalan (DL track).
        mask  (1, 256, 256)  1 = counts in the loss, 0 = ignored (outside the area or
                             the glacier zone, or a label the team excluded)
 
-Wrong labels: src/label_exclusions.json, if it exists, lists outlines whose pixels are
-ignored. The file does not exist until the team agrees on a rule, so nothing is
-excluded by default.
+Wrong labels: src/label_exclusions.json lists outlines whose pixels are ignored
+(team decision 30 Nov 2026: HKH-PK-2020 polygon 564 in Chitral, a snowy slope).
+The same file is used by preprocess.load_pixels and metrics.load_area.
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ EXCLUSIONS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "labe
 
 
 # ---------------------------------------------------------------------------
-# Wrong labels (off until the team agrees on a rule)
+# Wrong labels (src/label_exclusions.json, agreed 30 Nov 2026)
 # ---------------------------------------------------------------------------
 def load_exclusions(path=None):
     """Outlines to ignore: [{"name": ..., "ring": [[x, y], ...]}, ...] in EPSG:32643."""

@@ -62,16 +62,41 @@ def make_preprocessor(scale: bool = True) -> Pipeline:
     return Pipeline(steps)
 
 
-def load_pixels(path: str | None = None) -> pd.DataFrame:
+def drop_excluded_labels(df: pd.DataFrame, exclusions=None, verbose: bool = True) -> pd.DataFrame:
+    """Removes pixels that lie inside a wrong label outline (src/label_exclusions.json).
+
+    The same file is used for the tiles (dataset.py, metrics.load_area), so the ML
+    and U-Net tracks ignore exactly the same land."""
+    from matplotlib.path import Path
+    from src.dataset import load_exclusions
+    exclusions = load_exclusions() if exclusions is None else exclusions
+    if not exclusions or df.empty:
+        return df
+    xy = df[["x", "y"]].to_numpy(dtype=float)
+    inside = np.zeros(len(df), dtype=bool)
+    for e in exclusions:
+        hit = Path(np.asarray(e["ring"], dtype=float)).contains_points(xy)
+        if "area" in e:
+            hit &= (df["area"] == e["area"]).to_numpy()
+        if verbose and hit.any():
+            print(f"[labels] ignoring {hit.sum()} pixels inside '{e['name']}'")
+        inside |= hit
+    return df[~inside].reset_index(drop=True)
+
+
+def load_pixels(path: str | None = None, exclude_wrong_labels: bool = True) -> pd.DataFrame:
     """Reads pixels_2020.csv and RE-ASSIGNS the folds from src/block_folds.csv.
 
     The fold column stored on Drive may be from an older fold version, so it is
     always recomputed here: training rows get features.assign_folds(block_id),
-    test rows get -1.
+    test rows get -1. Pixels inside a wrong label (src/label_exclusions.json) are
+    dropped unless exclude_wrong_labels=False.
     """
     from src import features as F    # imported here so this module works without ee
     path = path or f"{config.CSV_DIR}/pixels_2020.csv"
     df = pd.read_csv(path)
+    if exclude_wrong_labels:
+        df = drop_excluded_labels(df)
     train = df["area"].isin(config.TRAIN_AREAS)
     df["fold"] = -1
     df.loc[train, "fold"] = F.assign_folds(df.loc[train, "block_id"].astype(np.int64))
