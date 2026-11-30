@@ -1,0 +1,268 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{placeins}  % FloatBarrier: results tables stay before the Discussion
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}}
+\extrafloats{50}
+
+% Tables are generated from results/*.csv by paper/make_tables.py. Do not type numbers into them by hand.
+
+\begin{document}
+
+\title{Do Glacial-Lake Classifiers Trained in the Karakoram Still Work in a Hindu Kush Basin?\\
+\large A Basin-Level Test of Five Tuned Classifiers, an Index Threshold and a U-Net}
+
+\author{
+\IEEEauthorblockN{Muhammad Yousuf}
+\IEEEauthorblockA{FAST-NUCES\\ 23K-0690}
+\and
+\IEEEauthorblockN{Ibad Ur Rehman}
+\IEEEauthorblockA{FAST-NUCES\\ 23K-0517}
+\and
+\IEEEauthorblockN{Arsalan Ahmed}
+\IEEEauthorblockA{FAST-NUCES\\ 23K-0536}
+\and
+\IEEEauthorblockN{Dr.\ Rabia Tabassum}
+\IEEEauthorblockA{FAST-NUCES}
+}
+
+\maketitle
+
+\begin{abstract}
+Northern Pakistan has about 8{,}800 mapped glacial lakes, some of which can burst and flood the valleys below, yet inventories are still largely drawn by hand. Machine-learning studies of them usually train and test inside one basin with random pixel splits. We ask whether lake classifiers trained in the Karakoram still work in held-out basins, including one in the Hindu Kush (Chitral). From Google Earth Engine we derive 14 Sentinel-1/2 and terrain features at 10~m and use the HKH-PK-2020 inventory as labels. Five tuned pixel classifiers, an MNDWI threshold and a U-Net are trained in Hunza and eastern Gilgit and scored on the same pixels of three held-out basins, with cut-offs chosen on training land only. We report F1 next to recall, the share of lakes found and false-alarm area, with block-bootstrap intervals, for the published and an audited label version. We find no consistent drop from Shigar (same range) to Chitral: the U-Net reaches F1 0.604, 0.746 and 0.881 in Shigar, Chitral and western Gilgit and finds 27\,\%, 41\,\% and 61\,\% of their lakes. Lake size and lake type appear to matter more than the range: 93\,\% of Shigar's lakes are smaller than 5{,}400~m$^2$, the U-Net finds 74--83\,\% of the larger lakes but 23--33\,\% of the tiny ones, and it does better in Chitral within every size class. Tuned classifiers that looked equal on a balanced pixel table (F1 0.886--0.902) differ widely on real tiles.
+\end{abstract}
+
+\begin{IEEEkeywords}
+glacial lakes, spatial transferability, domain shift, spatial cross-validation, Google Earth Engine, Sentinel-2, Sentinel-1, U-Net, gradient boosting, Karakoram, Hindu Kush
+\end{IEEEkeywords}
+
+% ======================================================================
+\section{Introduction}
+
+Glacial lakes form where retreating glaciers leave water behind moraines or on the glacier surface. When such a dam fails, the lake can drain within hours as a glacial lake outburst flood (GLOF). High Mountain Asia has a long record of these events \cite{shrestha2023}, and northern Pakistan, where the Karakoram, Hindu Kush and Himalaya meet, has thousands of glacial lakes \cite{basit2025}. Mapping them repeatedly is the first step of any hazard assessment, but inventories of the region are still largely drawn by hand from satellite images, a process the authors of one such inventory call too slow and costly for frequent quality control, suggesting cloud platforms and combined optical and radar data instead \cite{lesi2022}.
+
+Machine learning is the obvious candidate. For example, Mustafa et al.\ compared artificial neural networks, support vector machines, logistic regression, Random Forests and $k$-nearest neighbours for supraglacial lakes in the Passu--Batura area with a random 70/30 split \cite{mustafa2024}. Such studies train and test inside one basin or even one glacier, with training and test pixels drawn at random from the same scenes. Neighbouring pixels are almost copies of each other, so a random split rewards memorising a place rather than learning what a lake looks like. Whether a model trained in one valley or one mountain range still works in another is the question a mapping agency actually faces, and to our knowledge it has not been tested for Pakistan's mountain ranges.
+
+We test it. We train on the Hunza basin and eastern Gilgit, in and next to the Karakoram, and test on three basins that no model saw during training, tuning or the choice of cut-offs: Shigar, in the same range (test~A); Chitral, in the Hindu Kush (test~B); and western Gilgit, in the Hindu Raj next to the training land (test~C). Our contributions are:
+\begin{itemize}
+\item a basin-level transfer test of seven lake detectors (five tuned pixel classifiers, an index threshold and a U-Net), scored by one shared scorer on exactly the same pixels;
+\item an evaluation that does not rely on F1 alone: recall, the share of lakes found by lake size and false-alarm area per km$^2$, with intervals from a bootstrap over spatial blocks;
+\item an audit of the published labels, with eight test-area outlines without water excluded by a rule fixed before any tile score was seen, and every result reported for both label versions;
+\item evidence that a balanced pixel table, the usual way of comparing such models, hides large differences that appear on real land.
+\end{itemize}
+
+% ======================================================================
+\section{Related Work}
+
+\textbf{Lake inventories.} Lesi et al.\ mapped glacial lakes in the China--Pakistan Economic Corridor from 1990 to 2020 with Landsat and Sentinel images, using water indices followed by manual checking \cite{lesi2022}. HKH-PK-2020 provides 8{,}808 lake outlines for northern Pakistan, drawn from PlanetScope images of September 2020 \cite{basit2025}; we use it as our labels. The GLOF database of Shrestha et al.\ documents outburst events across High Mountain Asia \cite{shrestha2023}.
+
+\textbf{Automated mapping.} Spectral indices are the classic tool: NDWI \cite{mcfeeters1996} and MNDWI \cite{xu2006} separate open water from land, and a threshold on them, for example chosen by Otsu's method \cite{otsu1979}, is a common baseline. Khan et al.\ mapped lakes in the Upper Indus Basin from synthetic aperture radar data \cite{khan2025}. Kumar and Vijay combined Landsat-8, Sentinel-1, Sentinel-2 and the Copernicus DEM in a fully automated inventory of High Mountain Asia and report an accuracy above 96\,\% for lakes of 20{,}000--100{,}000~m$^2$ and complete delineation of lakes above 100{,}000~m$^2$ \cite{kumar2026}; accuracy for the smallest lakes is the open problem. Deep networks such as the U-Net \cite{ronneberger2015} are widely used for water segmentation because they see each pixel's neighbourhood.
+
+\textbf{Gap.} We found no study that trains lake detectors in one mountain range of northern Pakistan and tests them in another with held-out basins, and none that compares tuned gradient-boosting models and a U-Net on the same pixels with measures that do not depend on how common lakes are.
+
+% ======================================================================
+\section{Study Area and Data}
+
+\subsection{Study areas}
+Each area is a union of HydroSHEDS river basins \cite{lehner2008}, so its borders follow valleys and can be rebuilt from basin identifiers (Table~\ref{tab:areas}, Fig.~\ref{fig:areas}). The western part of the Gilgit basin (Yasin, Phander and Shandur, in the Hindu Raj) borders Chitral; it is used only for testing, while Ishkoman and lower Gilgit join Hunza for training. We therefore describe the training land as the Karakoram and its western margin, not the whole Karakoram. In the test areas a strip of 5{,}120~m next to the training land is removed. All training and scoring is restricted to land within 2~km of a glacier in the GLIMS database \cite{raup2007}; this zone holds 99\,\% of the labelled lakes in Hunza and Shigar, 89\,\% in Chitral, 80\,\% in western Gilgit and 59\,\% in eastern Gilgit.
+
+\input{tables/areas.tex}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{basins_overview.jpg}
+\caption{Study basins: Hunza (red), Gilgit (orange; split into an eastern training part and a western test part, see text), Shigar (green) and Chitral (purple). Blue dots: all lakes of the HKH-PK-2020 inventory, not only the scored ones. Basemap: Google Maps.}
+\label{fig:areas}
+\end{figure}
+
+\subsection{Satellite features}
+All features were computed in Google Earth Engine \cite{gorelick2017} at 10~m in UTM zone 43N for the season August--October 2020, the months of the label images.
+\begin{itemize}
+\item \textbf{Sentinel-2} \cite{drusch2012}: surface reflectance, scenes with less than 60\,\% cloud, pixels masked where the s2cloudless probability is 40\,\% or more, then the median. Bands B2, B3, B4, B8, B11 and B12.
+\item \textbf{Sentinel-1} \cite{torres2012}: median VV and VH backscatter (dB) of interferometric wide-swath scenes.
+\item \textbf{Terrain}: elevation from the Copernicus GLO-30 DEM \cite{esa2021dem} (bilinear resampling), and slope.
+\end{itemize}
+
+\subsection{Labels and their audit}
+The labels are the 8{,}808 outlines of HKH-PK-2020 \cite{basit2025}, rasterised at 10~m. While checking the tiles we found a Chitral ``lake'' of about 0.6~km$^2$ on a snow-covered slope: median slope 37$^\circ$, about 500~m between its lowest and highest pixel, and NDWI above 0.2 on 1\,\% of its pixels (75\,\% for the other Chitral lakes). We then scanned every labelled outline of at least 5{,}400~m$^2$ (54 pixels) in the tiles: an outline was flagged when NDWI exceeded 0.2 on fewer than 2\,\% of its pixels, and it was excluded only if no water was visible on the image. A steep slope alone was not used, because seven steep outlines turned out to be real lakes, and one uncertain Chitral outline was kept. Before any test score on tiles was seen, we agreed to ignore the eight excluded outlines in the three test areas\footnote{HKH-PK-2020 polygon indices (0-based): Shigar 4232, 4246, 4247, 4248, 5538; Chitral 564, 701; western Gilgit 7075. Outlines and reasons: \texttt{src/label\_exclusions.json} in the code repository.} and to keep the seven found in the training areas (about 0.8\,\% of the training lake pixels), on which every model had already been trained. The rule never uses a model's output. Every test result is reported with these \emph{agreed} labels and with the \emph{original} published ones.
+
+\subsection{Pixel table and tiles}
+The pixel classifiers learn from a table of 32{,}384 pixels sampled inside the glacier zone of all five areas: half lake, and the other half split into shadow (hillshade below 60), ice and snow (MNDWI above 0.4 and B8 above 0.15), river water (JRC surface-water occurrence of at least 30\,\% \cite{pekel2016}, more than 50~m from a labelled lake) and other land in the ratio 12.5 : 12.5 : 5 : 20. Only the 19{,}384 training-area pixels are used for training and tuning. The U-Net and the final evaluation use 5{,}391 tiles of 256$\times$256 pixels (2.56~km) on a fixed grid. Outside the glacier zone a tile keeps its features but has no label, so those pixels are neither learned from nor scored.
+
+% ======================================================================
+\section{Feature Engineering, Preprocessing and Exploratory Analysis}
+
+\textbf{Feature engineering.} Besides the raw bands we derive five features. Three spectral indices: NDWI from B3 and B8 \cite{mcfeeters1996}, MNDWI from B3 and B11 \cite{xu2006}, which separates murky water better, and NDVI from B8 and B4. From the DEM: slope, because lakes lie on flat ground, and hillshade computed with the mean sun position of the Sentinel-2 scenes used, so that low values mark real shadow, the most common look-alike of water. This gives 14 features per pixel: nine optical, three terrain and two radar. The cleaning pipeline below adds a 0/1 ``was missing'' column for each optical feature; it is always 0 in training, because no training pixel is missing.
+
+\textbf{Missing values} occur only in the optical features, where clouds covered a pixel for the whole season: 0.36\,\% of Shigar's sampled pixels and 0.02\,\% of Chitral's, none in the training areas. Radar and terrain are always present.
+
+\textbf{Scaling and cleaning.} For every pixel classifier, the same scikit-learn \cite{pedregosa2011} pipeline is fitted inside each training fold only: each feature is clipped to its 1st and 99th percentile, missing values are filled with the median plus the indicator column, and every feature is standardised. Because the pipeline is learned within each fold, nothing from a validation fold or a test area leaks into the cleaning.
+
+\textbf{Class imbalance.} Lakes cover only 0.04--0.28\,\% of the scored land of the test areas. The pixel table is therefore balanced by design, which helps the classifiers learn but means its scores cannot describe real land (Section~\ref{sec:eval}).
+
+\textbf{Lakes differ between areas} (Table~\ref{tab:eda}). Hunza's and Shigar's lakes are murky (median MNDWI 0.11--0.12), not very dark on radar and on slightly sloping ground, consistent with many small ponds on debris-covered glaciers (likely, but not verified). The lakes of both Gilgit areas lie on flat ground and are very dark on radar, like valley lakes. Chitral's lakes are clear water (MNDWI 0.62). Measured over all 14 features, Shigar's lakes are as close to the training lakes as Hunza's own (shift 0.31), while Chitral's (0.54) and western Gilgit's (0.74) are further away. The training land itself mixes the murky and the valley type.
+
+\input{tables/eda.tex}
+
+\textbf{Correlated features.} Some features are near-duplicates: B11--B12 (correlation 0.99), B2--B3 (0.98), B3--B4 (0.97), B2--B4 and VV--VH (0.94), B4--B8 (0.91). They were kept, because tree models are robust to them, but they are grouped when the models are explained (Section~\ref{sec:shap}).
+
+% ======================================================================
+\section{Methods}
+
+\subsection{Spatial cross-validation}
+The training land is divided into blocks of 20.48~km (8$\times$8 tiles) and the blocks into five folds, balanced by the number of lakes inside the glacier zone as far as the blocks allow; one dense block alone holds 523 lakes and forms a fold, the others hold 352--353 each. Neighbouring pixels therefore never end up on both sides of a split. All tuning and validation uses these folds; the test basins are never used.
+
+\subsection{Pixel classifiers and the index threshold}
+\begin{itemize}
+\item \textbf{Index threshold (Otsu)}: lake where MNDWI exceeds a threshold $t$ found by Otsu's method \cite{otsu1979} on the training pixels. So that it can share the cut-off procedure of Section~\ref{sec:cutoffs}, its output is a smooth step, $1/(1+e^{-20(\mathrm{MNDWI}-t)})$. The cut-off search later moved this threshold to the upper end of its range (about $t+0.73$), so the final baseline is a re-tuned MNDWI threshold rather than Otsu's own.
+\item \textbf{Logistic regression}: a linear baseline.
+\item \textbf{Random Forest} \cite{breiman2001}.
+\item \textbf{XGBoost} \cite{chen2016} and \textbf{LightGBM} \cite{ke2017}: gradient-boosted trees.
+\item \textbf{SVM} \cite{cortes1995}: an RBF kernel approximated with 500 Nystr\"om components \cite{williams2001}, followed by a linear classifier trained by stochastic gradient descent with the logistic loss, which gives probabilities and lets millions of tile pixels be predicted on free hardware. It is an approximation, not an exact kernel SVM.
+\end{itemize}
+The five classifiers were tuned with Optuna's TPE sampler \cite{akiba2019}, maximising the mean block-CV F1, with 15--25 trials per model and a time limit of six minutes per model (Random Forest completed five trials within it). Table~\ref{tab:tuning} gives the search ranges and the chosen values. The pixel table is balanced, so its F1 ranks the models but does not describe performance on real land.
+
+\input{tables/tuning.tex}
+
+\subsection{U-Net}
+The U-Net \cite{ronneberger2015} has a ResNet-18 encoder \cite{he2016} with ImageNet weights, 14 input channels and one output map. Inputs are standardised with training statistics and clipped at $\pm$10; empty pixels are set to 0. The loss is binary cross-entropy plus Dice loss \cite{milletari2016}, computed only on scored pixels. Training uses AdamW \cite{loshchilov2019}, batch size 16, a cosine learning-rate schedule, 1{,}024 tiles per epoch (half of them containing lakes), flips and 90$^\circ$ rotations, and early stopping with patience 5. Of the learning rates $10^{-4}$, $3\times10^{-4}$ and $10^{-3}$, validated on folds 1 and 3, $3\times10^{-4}$ was best (F1 0.877, 0.898, 0.897). Cross-validation on three groups of held-out folds (\{1\}, \{0, 3\}, \{2, 4\}) gave F1 0.919, 0.808 and 0.722, mean $0.816 \pm 0.099$, each at its own best cut-off and epoch and therefore slightly optimistic. The final model was trained on all training tiles for 12 epochs.
+
+\subsection{Cut-offs}
+\label{sec:cutoffs}
+Every model outputs a lake probability. Because the pixel classifiers were trained on a 50/50 table while lakes cover less than 0.3\,\% of the scored land, a cut-off of 0.5 would produce far too many lakes. For each model the cut-off with the best F1 was chosen on one fixed sample of 600 training tiles (120 per fold), using out-of-fold predictions only: the tiles of fold $k$ are predicted by the model that was trained without fold $k$. The same sample was used for all seven models (Table~\ref{tab:cutoffs}). The search covered 200 even steps and 80 finer steps up to 0.9999995, because the boosted models needed cut-offs above 0.995. No test area was used.
+
+\input{tables/cutoffs.tex}
+
+\subsection{Evaluation}
+\label{sec:eval}
+All seven models are scored by one scorer on the same pixels: the glacier zone of each test area, without the border strip. We report pixel precision, recall, F1 and IoU; a \emph{fair} F1 that leaves out river and other non-glacial water pixels, which the labels do not mark as lakes; the share of labelled lakes \emph{found}, a lake counting as found when at least half of its pixels are predicted, overall and by size; and the \emph{false-alarm area}, the predicted lake area outside labelled lakes per km$^2$ of scored land. F1 depends strongly on how common lakes are, which differs between areas (0.072\,\%, 0.041\,\% and 0.284\,\% of the scored land in Shigar, Chitral and western Gilgit), so the two other measures are always shown next to it. Intervals come from a bootstrap \cite{efron1979} over 20.48~km blocks with 1{,}000 resamples. The transfer gap is the score in Shigar minus the score in Chitral. A McNemar test \cite{mcnemar1947} on lakes found compares the U-Net with XGBoost, declared before the tests, and with LightGBM, added after the cut-offs were known but before any test score was seen, because it had the higher F1 on the cut-off sample.
+
+% ======================================================================
+\section{Results}
+\label{sec:results}
+
+\input{tables/pixel_cv.tex}
+\input{tables/results_agreed.tex}
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_model_comparison.png}
+\caption{F1 and share of lakes found with 95\,\% block-bootstrap intervals, and false-alarm area (log scale; a value of 0 is drawn at 0.1), for the three test areas (agreed labels). ``Otsu index'': the MNDWI threshold baseline.}
+\label{fig:comparison}
+\end{figure*}
+\input{tables/transfer_gap.tex}
+\input{tables/lakes_by_size.tex}
+\input{tables/mcnemar.tex}
+
+\subsection{Pixel table (training areas only)}
+On the balanced pixel table the five tuned classifiers were almost equal (Table~\ref{tab:pixelcv}), with block-CV F1 between 0.886 and 0.902 and fold-to-fold spreads of 0.04--0.06, while the index threshold reached only 0.444. Removing feature groups (Table~\ref{tab:ablation} in the Appendix) showed that the terrain features help most and radar adds little, and that leaving out elevation \emph{raised} the CV F1 of all three tree models, from 0.886--0.898 to 0.908--0.915. Elevation may act partly as a location shortcut. We nevertheless kept all 14 features: the feature set was fixed before this ablation, all seven models had to share the same inputs, and no setting may change after the test.
+
+
+\subsection{Explaining the tree models}
+\label{sec:shap}
+TreeSHAP \cite{lundberg2017,lundberg2020} values on the training pixels, summed per feature group, show that the boosted models rely mostly on slope, the visible bands, the water indices and short-wave infrared, with elevation at 6--8\,\% (Table~\ref{tab:shap} in the Appendix). Like the ablation, this describes the pixel table only.
+
+
+\subsection{Test basins}
+Table~\ref{tab:results} gives the main test results and Fig.~\ref{fig:comparison} shows them graphically. The U-Net has the highest F1 in all three areas (0.604, 0.746 and 0.881) and the SVM the second highest (0.572, 0.659 and 0.840); their intervals overlap, and no test between them was declared. XGBoost finds the most lakes in Shigar (40\,\% against the U-Net's 27\,\%) but with 4.6 times the U-Net's false-alarm area. LightGBM is the opposite: few false alarms (70--128~m$^2$/km$^2$) and few lakes. Logistic regression is competitive in Chitral and western Gilgit but weak in Shigar. The index threshold fails: its cut-off reached the limit of the search and it predicts almost nothing, because snow has an even higher MNDWI than the lakes, so no single threshold separates them on whole tiles. Shadow, ice and snow were rarely mistaken for lakes by the learned models (at most 0.13\,\% of such pixels); river pixels were mistaken in 0.5--3.0\,\% of cases (Table~\ref{tab:fa} in the Appendix). With the published labels (Table~\ref{tab:original} in the Appendix) the ranking does not change, but Chitral's scores are lower: the U-Net's F1 there is 0.675 instead of 0.746.
+
+
+
+
+\subsection{Transfer gap}
+No model shows a significant drop from Shigar to Chitral (Table~\ref{tab:gap}). The F1 gap is negative, i.e.\ better in Chitral, for every learned model except Random Forest, whose two scores are equal within 0.005; the index threshold scores 0 in both areas. For the U-Net the gap is $-0.142$ with an interval of $[-0.280, +0.011]$, which contains zero. The only interval that excludes zero belongs to logistic regression, and it points to a \emph{better} score in Chitral. The share of lakes found is higher in Chitral for the U-Net, SVM and logistic regression, about equal for XGBoost and LightGBM, and lower for Random Forest (34\,\% against 26\,\%).
+
+
+\subsection{Lakes by size}
+Most labelled lakes are tiny: 93\,\% of Shigar's scored lakes are smaller than 5{,}400~m$^2$, 84\,\% of Chitral's and 39\,\% of western Gilgit's (Table~\ref{tab:size}). The U-Net finds 74, 82 and 83\,\% of the larger lakes in the three areas but only 23, 33 and 27\,\% of the tiny ones, so small lakes remain the main weakness, as in other automated inventories \cite{kumar2026}. Its overall scores rise in the same order as the share of non-tiny lakes. XGBoost finds the most tiny lakes (39, 38 and 33\,\%), at the price of its false alarms.
+
+
+
+\subsection{U-Net against the tree models}
+On lakes found, the U-Net beats LightGBM in all three areas and XGBoost in western Gilgit (Table~\ref{tab:mcnemar}). In Chitral it is level with XGBoost, and in Shigar XGBoost finds 301 lakes the U-Net misses against 85 the other way, while producing 4.6 times its false-alarm area. The test ignores false alarms, and lakes close to each other are not independent, so these $p$-values are too small; the five small ones also stay below a Bonferroni limit for six tests (0.0083), but that does not correct for the dependence. Example tiles chosen by a fixed rule are shown in the Appendix (Fig.~\ref{fig:examples}).
+
+
+
+% ======================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\textbf{No consistent drop from Shigar to Chitral.} Within our design, models trained in the Karakoram and its western margin did not do worse in Chitral than in an unseen Karakoram valley; most did better. We do not read this as proof that the models transfer to the Hindu Kush in general: each condition is one basin, the intervals are wide, and range, distance, lake type and lake size cannot be separated with three test areas.
+
+\textbf{Lake size and lake type seem to matter more than the range.} The ordering of the test areas follows the share of lakes larger than 5{,}400~m$^2$ (7\,\%, 16\,\% and 61\,\%) and the median NDWI of their lakes (0.15, 0.55 and 0.66), not the mountain range. Western Gilgit, also outside the Karakoram, has the best scores of all; it lies next to the training land and its valley lakes resemble those of eastern Gilgit, so closeness is mixed in. Shigar, in the same range as Hunza, is the hardest area, partly because almost all of its lakes are only a few 10~m pixels in size, where both the labels and the images are uncertain. Size is not the whole story: the U-Net does better in Chitral than in Shigar within every size class. In an exploratory check done after the test scores were seen, weighting Shigar's per-size detection rates by Chitral's mix of sizes raises the U-Net's share of lakes found from 0.27 to 0.32 (Chitral: 0.41), so size accounts for roughly a third of the difference; the rest lies within size classes, consistent with Chitral's clearer water.
+
+\textbf{Balanced tables hide real differences.} On the 50/50 pixel table the five tuned classifiers were within 0.02 F1 of each other, and XGBoost was the best tree model. On real tiles, where lakes are under 0.3\,\% of the land, their Chitral F1 ranges from 0.447 to 0.659, and XGBoost is the weakest tree model because its many small false alarms dominate. A balanced sample measures whether a model can tell a lake pixel from a non-lake pixel, not how many false alarms it makes on a landscape that is almost all non-lake. Evaluating on whole tiles with cut-offs chosen on training land, and reporting false-alarm area next to F1, was therefore essential.
+
+\textbf{Pixels against images.} The U-Net sees the neighbourhood of each pixel; the other models see one pixel at a time and were trained on a balanced sample. The comparison is therefore between two approaches, not only between models. The U-Net's lead is clearest against LightGBM; against XGBoost it trades fewer lakes found in Shigar for far fewer false alarms.
+
+\textbf{Checking the labels mattered.} The two excluded Chitral outlines hold 18\,\% of Chitral's labelled lake pixels on the tiles, almost all of them in one snow slope. On the balanced pixel table that outline made Chitral look harder than Shigar. On whole tiles it lowers the U-Net's Chitral F1 from 0.746 to 0.675 (F1 gap $-0.142$ against $-0.079$), but Chitral stays ahead of Shigar for every learned model except Random Forest with both label versions. Because the rule was fixed before the tile scores were seen and both versions are reported, the reader can judge the effect directly.
+
+\textbf{A weak spot of the tree models.} Random Forest, XGBoost and LightGBM found fewer of the non-tiny lakes in Chitral than in Shigar (64 to 41\,\%, 63 to 52\,\% and 42 to 36\,\%), while the U-Net, SVM and logistic regression did not. This is exploratory: it was noticed after the scores were seen, it was not tested, and only 73 and 115 lakes are involved.
+
+\subsection{Limitations}
+\begin{itemize}
+\item One basin per condition: mountain range, distance from the training land, lake type and lake size are partly confounded.
+\item F1 depends on lake density; we therefore always report recall, lakes found and false-alarm area.
+\item The labels come from one inventory drawn on PlanetScope images of September 2020, while our features are a 10~m median of August--October. Tiny lakes are a few pixels and their edges are uncertain. Only outlines of at least 5{,}400~m$^2$ were checked for wrong labels, and the seven wrong outlines in the training land were kept. An NDWI-based audit rule may slightly favour models that rely on NDWI.
+\item The U-Net cut-off (0.77) was chosen with the earlier search that stopped at 0.995; the new search contains all earlier cut-offs, so a higher one is unlikely to have won, but this was not re-run.
+\item The U-Net was cross-validated on three groups of folds with one random seed, on free hardware.
+\item The SVM is a Nystr\"om approximation, not an exact RBF SVM.
+\item The s2cloudless mask does not remove cloud shadow; the seasonal median mostly hides it.
+\item Recall on the test-area pixels of the balanced pixel table was looked at during model development, and the Chitral outline 564 was investigated after that recall had been seen. No setting was chosen with it and the exclusion rule uses no model output, but the test areas were not completely unseen by the authors.
+\end{itemize}
+
+% ======================================================================
+\section{Conclusion and Future Work}
+
+We tested whether glacial-lake detectors trained in the Karakoram still work in held-out basins of the Karakoram, the Hindu Kush and the Hindu Raj. With strict spatial separation, cut-offs chosen on training land only, one scorer for all seven models and an audit of the labels, we found no consistent drop in Chitral, our Hindu Kush test basin. Lake size and lake type appear to explain the differences between the test areas better than the mountain range, although size alone accounts for only part of them. A U-Net on Sentinel-1/2 and terrain features gave the highest F1 in all three test areas and found most lakes larger than 5{,}400~m$^2$, but fewer than a third of the tiny lakes that dominate the inventory. Tuned pixel classifiers that looked equal on a balanced table differed widely on real land.
+
+Future work: (i) more basins per mountain range, to separate range from lake type and size; (ii) sharper images, such as PlanetScope, for lakes below 5{,}400~m$^2$; (iii) a lake-change analysis for 2019--2025, for which we already prepared tiles but which needs reference outlines for those years before changes can be told apart from model errors; and (iv) checking all label outlines, including small ones and those in the training land.
+
+\section*{Data and Code Availability}
+{\sloppy Labels: HKH-PK-2020, \url{https://doi.org/10.5281/zenodo.15476013} (CC BY 4.0). Satellite data in Google Earth Engine: \nolinkurl{COPERNICUS/S2_SR_HARMONIZED}, \nolinkurl{COPERNICUS/S2_CLOUD_PROBABILITY}, \nolinkurl{COPERNICUS/S1_GRD}, \nolinkurl{COPERNICUS/DEM/GLO30}, \nolinkurl{GLIMS/current}, \nolinkurl{JRC/GSW1_4/GlobalSurfaceWater} and \nolinkurl{WWF/HydroSHEDS/v1/Basins}. Code, notebooks, result tables and figures: \url{https://github.com/Arsalan692/glacial-lake-detector}.\par}
+
+% appendix only: let several floats share one page, so it stays compact
+\renewcommand{\topfraction}{0.95}\renewcommand{\dbltopfraction}{0.95}
+\renewcommand{\floatpagefraction}{0.8}\renewcommand{\dblfloatpagefraction}{0.8}
+\setcounter{topnumber}{4}\setcounter{dbltopnumber}{3}\setcounter{totalnumber}{6}
+\appendices
+\section{Additional Results}
+This appendix gives the supporting results that Sections~\ref{sec:results} and~\ref{sec:discussion} refer to. The first two describe the pixel table (training areas only); the other three come from the whole test tiles.
+
+\subsection{Which feature groups help}
+Table~\ref{tab:ablation} retrains the three tree models with fewer inputs and reports their block-CV F1 on the pixel table. With the nine optical features alone the models reach 0.871--0.879. Adding the terrain features (elevation, slope and hillshade) gives the largest gain, to 0.884--0.893, because slope and shadow separate flat water from steep dark ground. Adding the two radar bands to all of this adds only 0.002--0.007. Removing elevation alone from the full set \emph{raises} F1 to 0.908--0.915, which suggests that elevation partly tells a model \emph{where} a pixel is rather than what it looks like. As explained in Section~\ref{sec:results}, the feature set had been fixed before this test, so the final models keep all 14 features.
+
+\subsection{What the tree models rely on}
+Table~\ref{tab:shap} splits each model's decisions into the contribution of each feature group, measured with SHAP on the training pixels. Slope (21.0\,\% for LightGBM, 15.2\,\% for XGBoost), the visible bands (18.4 and 23.2\,\%) and the water indices (17.2 and 17.4\,\%) matter most, followed by short-wave infrared and radar. Elevation has only 7.5 and 5.9\,\%. Near-duplicate bands (for example B11 and B12) are summed, so that a model's arbitrary choice between two almost identical bands does not hide the importance of the group.
+
+\subsection{Scores with the published labels}
+Table~\ref{tab:original} repeats the test with the labels exactly as published, including the eight outlines without water. Precision and false alarms do not change, because those outlines contain almost no predicted lake pixels, but recall does: in Chitral the U-Net's recall falls from 0.799 to 0.652 and its F1 from 0.746 to 0.675, and the F1 of every learned model is 0.03--0.07 lower. Shigar changes by at most 0.008 and western Gilgit by at most 0.001. The ranking of the models is the same with both label versions.
+
+\subsection{Which look-alikes cause false alarms}
+Table~\ref{tab:fa} gives, for the three kinds of land that most resemble water, the share of their pixels that each model wrongly calls lake. Shadow and ice or snow are almost never confused: at most 0.13\,\% (logistic regression on shadow in Shigar) and 0.11\,\% (XGBoost on ice and snow in Shigar). River water is the main source of error, with 0.5--3.0\,\% of river pixels called lake; LightGBM confuses rivers least (0.54--1.10\,\%) and the SVM most (up to 3.01\,\% in Chitral). Rivers are open water, so this error is expected, and it is why the paper also reports the \emph{fair} F1 without river pixels.
+
+\subsection{Example tiles}
+Fig.~\ref{fig:examples} shows six test tiles, two per area, chosen by a fixed rule (the tile with the most lake pixels and a tile with the median number), with the predictions of the U-Net, XGBoost and LightGBM. In the first Shigar tile, the two tree models miss a large part of a large murky lake that the U-Net finds, and XGBoost scatters many single-pixel false alarms over the land. In the western Gilgit tile with clear, dark lakes, all three models find the lakes and differ mainly at their edges.
+
+\input{tables/ablation.tex}
+\input{tables/shap.tex}
+\input{tables/results_original.tex}
+\input{tables/false_alarms.tex}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.46\textwidth]{fig_examples.jpg}
+\caption{Example tiles chosen by a fixed rule (most and median lake pixels per area): image, labels (grey: not scored) and the predictions of the U-Net, XGBoost and LightGBM. White: correct; orange: false alarm; blue: missed.}
+\label{fig:examples}
+\end{figure*}
+
+\FloatBarrier
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

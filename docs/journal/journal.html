@@ -312,7 +312,7 @@
     <li>Folds balanced on in-zone lakes (352–353; one block 523)</li>
     <li>Tiles cost tested: ~20–25 h, fits the free quota</li>
     <li>EDA done: Chitral's lakes differ (clearer water), Shigar's don't</li>
-    <li>Models: ~85 % of lakes found in Shigar, ~94 % in Chitral</li>
+    <li>Models trained and tuned (pixel-table scores; final scores come from the tiles)</li>
     <li>A wrong Chitral label found and removed</li>
     <li>Water-index check; scorer bug fixed</li>
    </ul>
@@ -937,7 +937,7 @@
   <div class="box how"><span class="lbl">Which clues help</span>Terrain clues help most (Shigar: 0.76 → 0.85). Radar adds a little. <b>Removing elevation helps</b> (F1 0.89 → 0.91): height says <i>where</i>, not what water looks like.</div>
   <div class="box how"><span class="lbl">SHAP</span>The models rely most on slope, the visible colours, the water indices and short-wave infrared. Elevation is only ~5–7 % of the decision.</div>
  </div>
- <div class="box say"><span class="lbl">Say it in the presentation</span>“Trained in the Karakoram, the models find ~85 % of lake pixels in Shigar and ~94 % in Chitral, and beat the old water-index rule by ~45 F1 points.”</div>
+ <div class="box say"><span class="lbl">Say it in the presentation</span>“On a balanced pixel table the five learned models score almost the same (F1 0.89–0.90) — the real test comes on whole tiles.”</div>
 </div>
 
 
@@ -966,7 +966,7 @@
   <div class="box how"><span class="lbl">Our rule</span>A label is removed only if it breaks what any lake must be, never because a model disagrees. Later the same day: 7 more no-water outlines in the test areas (Shigar 5, Chitral 1, west Gilgit 1) — removed too, decided before seeing any tile score; training labels kept.</div>
  </div>
  <div class="box res"><span class="lbl">What it means</span>Our first answer flips: <b>Chitral is not harder, it is easier</b> — its lakes are clear water, Shigar's are murky glacier ponds. The <b>type of lake</b> matters more than the mountain range. Whether the Hindu Kush is harder in other ways (false alarms, small lakes) is now a question for the tiles.</div>
- <div class="box say"><span class="lbl">Say it in the presentation</span>“We found a wrong label in a published dataset — a snowy slope marked as a lake. Without it, our Karakoram-trained models find 94 % of Hindu Kush lake pixels, more than in Shigar. Checking the answer key mattered as much as the model.”</div>
+ <div class="box say"><span class="lbl">Say it in the presentation</span>“We found a wrong label in a published dataset — a snowy slope marked as a lake. It changed a result: the U-Net's F1 in Chitral is 0.675 with the published labels and 0.746 with the corrected ones.” <small>(The 0.94 above is pixel-table recall, not the final tile score.)</small></div>
 </div>
 
 <!-- ======================= 14. NEXT ======================= -->
@@ -1007,8 +1007,8 @@
  <div class="quote"><b>Folds.</b> Whole 20 km blocks stay together, balanced on the lakes inside the glacier zone (352–353 per fold; one dense block has 523), so we never tune on one fold.</div>
  <div class="quote"><b>Zone.</b> We train and grade within 2 km of glaciers, covering 99 % of lakes in Hunza and Shigar and 89 % in Chitral.</div>
  <div class="quote"><b>Water index.</b> Lakes look different in different ranges, and no single clue separates lakes from snow and shadow — so the models use all 14.</div>
- <div class="quote"><b>Wrong label.</b> A snowy slope was marked as a lake in Chitral; without it the models find ~94 % of Chitral lake pixels — checking the answer key mattered as much as the model.</div>
- <div class="quote"><b>Models.</b> All learned models beat the old water-index rule by ~45 F1 points; they find ~85 % of lake pixels in Shigar and ~94 % in Chitral — the type of lake matters more than the range.</div>
+ <div class="quote"><b>Wrong label.</b> A snowy slope was marked as a lake in Chitral; checking the answer key changed the U-Net's Chitral F1 from 0.675 to 0.746.</div>
+ <div class="quote"><b>Results.</b> No consistent drop from Shigar to Chitral; the U-Net has the highest F1 in all three test areas (0.604 / 0.746 / 0.881); lake size matters more than the range.</div>
  <div class="quote"><b>EDA.</b> Shigar's lakes look like the training lakes; Chitral's are clearly different — much clearer water.</div>
  <div class="quote"><b>Sampling.</b> 32,384 pixels — half lakes, half look-alikes — so the models learn the hard cases; only 0.06 % of values were missing.</div>
  <div class="box why" style="margin-top:14px"><span class="lbl">Likely examiner questions</span>

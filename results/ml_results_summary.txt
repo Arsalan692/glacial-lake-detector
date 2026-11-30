@@ -1,6 +1,7 @@
 Notebook 05 results (run in Colab on 29 Nov 2026; re-run 30 Nov with the wrong Chitral label, HKH-PK-2020 polygon 564, ignored: 445 Chitral lake pixels dropped).
 Only Chitral numbers changed (RECALL, ABLATION Chitral columns, ELEV). Training CV and tuning are identical. The 29 Nov Chitral numbers are kept at the bottom. Full tables are also on Drive: glacial-lake-data/results/ml_*.csv
 CV scores use the 50/50 pixel table: they RANK models; real precision/F1 come from the tiles (notebook 08).
+WARNING: RECALL below is recall on the balanced PIXEL TABLE at cut-off 0.5, NOT the final system. Final tile scores (recall in Chitral 0.53-0.80): results/comparison.csv, HANDOVER.md.
 
 TUNING
  model  trials  best mean F1  minutes

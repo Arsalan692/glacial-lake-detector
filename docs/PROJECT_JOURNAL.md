@@ -494,4 +494,18 @@ Fold 0 is the single Batura/Passu block, which alone has more in-zone lakes than
 
 **Extended the same day:** Arsalan then checked every labelled outline in the tiles on the image. He found more "lakes" with no water: 5 in Shigar, 1 more in Chitral, 1 in west Gilgit (and 7 in the training areas). We agreed — before looking at any tile score — to ignore the wrong ones in **all three test areas**, so Shigar and Chitral are treated alike, and to leave the training labels as they are (the models were trained on them; they are under 1 % of training lake pixels). Every tile score is reported with and without this. A steep slope alone is not proof: 7 steep outlines turned out to be real lakes.
 
-**Say it in the presentation:** "We found a wrong label in a published dataset: a snowy slope marked as a lake. With it, Chitral looked harder; without it, our Karakoram-trained models find 94 % of Hindu Kush lake pixels — more than in Shigar — because Chitral's lakes are clear water. Checking the answer key mattered as much as the model."
+**Say it in the presentation:** "We found a wrong label in a published dataset: a snowy slope marked as a lake. Checking the answer key changed a result: in Chitral the U-Net's F1 is 0.675 with the published labels and 0.746 with the corrected ones — it is first either way."
+
+> **Important (1 Dec, after the final scoring):** the 93–94 % above is recall on the **balanced pixel table** (half lake, half not lake, cut-off 0.5). It is *not* the result of the final system. On whole tiles, with the final cut-offs, recall in Chitral is **0.53–0.80** (agreed labels, all models but Otsu), and the U-Net finds 41 % of Chitral's lakes. The final scores are in `HANDOVER.md` and `results/comparison.csv`.
+
+---
+
+## 1 Dec: the paper draft (IEEE, LaTeX) and a journal correction
+
+**What:** all experiments were finished by 30 Nov evening (see `HANDOVER.md`). We dropped notebook 09 (lake change) as future work and wrote the first full draft of the paper in `paper/` (IEEE conference format, for Overleaf).
+
+**How:** every table in the paper is made by `paper/make_tables.py` straight from `results/*.csv`, so no number is typed by hand. The references were checked against Crossref (the official DOI registry). `paper/check_tex.py` checks the LaTeX structure, citations and figure files.
+
+**Correction:** earlier entries said the models find 93–94 % of Chitral's lake pixels. That was recall on the balanced pixel table, not the final result. On whole tiles with the final cut-offs, recall in Chitral is 0.53–0.80 and the U-Net finds 41 % of Chitral's lakes.
+
+**Say it in the presentation:** "Every number in the paper comes from the result files by a script, and both label versions are reported."
