@@ -21,7 +21,7 @@ The step-by-step plan for Arsalan's part of the team plan ([IMPLEMENTATION_PLAN.
 | 3 | Pilot: 20 tiles per area | Arsalan (Colab) | ✅ done (30 Nov) |
 | 4 | Full 2020 tile export | Arsalan (Colab) | ✅ 5,391 of 5,391 tiles (30 Nov); Ibad to confirm he can read them |
 | 5 | U-Net code `src/dataset.py`, `src/unet.py` | Claude | ✅ done (30 Nov, laptop only; GPU first used in Phase 6) |
-| 6 | U-Net experiments (7 runs) | Arsalan (Colab GPU) | 🟡 notebook 07 written and tested on the laptop; Colab run left |
+| 6 | U-Net experiments (7 runs) | Arsalan (Colab GPU) | ✅ done (30 Nov) |
 | 7 | Change-year tiles (2019, 2025) | Arsalan (Colab) | ⬜ |
 | 8 | Score every model, figures | Arsalan + Claude | 🔒 needs Ibad's predictions |
 | 9 | Paper sections and slides | Claude drafts, Arsalan edits | ⬜ |
@@ -192,15 +192,15 @@ Why Colab: tiles must land on the shared Google Drive for Ibad, and the U-Net ne
 
 ---
 
-## Phase 6 — U-Net experiments (7 runs) 🟡 IN PROGRESS (30 Nov)
+## Phase 6 — U-Net experiments (7 runs) ✅ DONE (30 Nov)
 
 **Goal:** a tuned U-Net and its predictions, chosen as honestly as the ML models (team plan 6.3).
 
-- [ ] **Tune (3 runs):** learning rate {1e-4, 3e-4, 1e-3}, batch size 16, validating on **two folds together** (e.g. folds 1 + 3), never a single fold — the balanced folds are clustered (team plan 3.4, 29 Nov). Pick the best by validation F1.
-- [ ] **Cross-validate (3 runs):** best setting on 3 folds (grouped from the 5 balanced block folds in `src/block_folds.csv`; report scores per fold; say so in the paper).
-- [ ] **Threshold:** the 3 CV models predict their held-out threshold-sample tiles; pooled; best-F1 cut-off with `metrics.ThresholdSearch` → `results/thresholds.csv`. Never chosen on test areas.
-- [ ] **Final model (1 run):** all training tiles, epochs = average best epoch from CV → `models/unet_best.pt`.
-- [ ] **Predict** Shigar and Chitral (then west Gilgit) → `predictions/unet/<area>/<tile_id>.tif`.
+- [x] **Tune (3 runs):** learning rate {1e-4, 3e-4, 1e-3}, batch size 16, validating on **two folds together** (e.g. folds 1 + 3), never a single fold — the balanced folds are clustered (team plan 3.4, 29 Nov). Pick the best by validation F1.
+- [x] **Cross-validate (3 runs):** best setting on 3 folds (grouped from the 5 balanced block folds in `src/block_folds.csv`; report scores per fold; say so in the paper).
+- [x] **Threshold:** the 3 CV models predict their held-out threshold-sample tiles; pooled; best-F1 cut-off with `metrics.ThresholdSearch` → `results/thresholds.csv`. Never chosen on test areas.
+- [x] **Final model (1 run):** all training tiles, epochs = average best epoch from CV → `models/unet_best.pt`.
+- [x] **Predict** Shigar and Chitral (then west Gilgit) → `predictions/unet/<area>/<tile_id>.tif`.
 - [ ] Optional: U-Net ablation with 9 (optical) and 12 (optical + DEM) channels.
 
 **Done when:** `unet_best.pt`, the threshold and the test-area predictions are on Drive.
@@ -211,6 +211,28 @@ Why Colab: tiles must land on the shared Google Drive for Ibad, and the U-Net ne
 - The notebook checks that the 2,445 tiles' lake pixels equal `index.csv`, and does a short trial round before training.
 
 **Label scan (30 Nov, proposal to Ibad, not applied yet):** 23 labels of at least 5,400 m² are steeper than 20° in our tiles. On the images 7 are real lakes (Hunza 3798, 3858, 3890, 3897, 3950, 3960; Shigar 4446), 15 show no water (Shigar 4232, 4246, 4247, 4248, 5538; Chitral 564, 701; west Gilgit 7075; Hunza 5733, 5734, 5735, 5737, 5950; east Gilgit 2043, 6887) and Chitral 557 is unsure. So slope alone is not a safe rule. Only Chitral 564 is excluded so far; correcting Chitral but not Shigar would be one-sided.
+
+**Results (Colab T4, 30 Nov; validation on unseen training land, real land mix):**
+
+| Learning rate | Val F1 (folds 1 + 3) | IoU | Best epoch |
+|---|---|---|---|
+| 1e-4 | 0.877 | 0.782 | 16 |
+| **3e-4 (chosen)** | 0.898 | 0.814 | 11 |
+| 1e-3 | 0.897 | 0.813 | 13 |
+
+| Held-out folds | F1 | IoU | Best epoch |
+|---|---|---|---|
+| 1 | 0.919 | 0.850 | 10 |
+| 0 + 3 | 0.808 | 0.678 | 10 |
+| 2 + 4 | 0.722 | 0.565 | 17 |
+| **mean ± sd** | **0.816 ± 0.099** | | |
+
+- 3e-4 and 1e-3 are tied; 3e-4 kept because "highest validation F1" was fixed beforehand. Validation still jumps at times (3e-4: F1 0.19 at epoch 8), also with the cosine.
+- These scores are each at their own best cut-off and best epoch, so a little optimistic. Fold 1 is easy: one lake is 53 % of its lake pixels.
+- **Cut-off 0.77** (out-of-fold F1 0.880 on the 600-tile sample: 42,229 lake pixels of 33,207,373).
+- **Final model:** 12 epochs on all training tiles, loss 1.455 to 0.327.
+- **Safety check** (pass mark fixed before: F1 >= 0.850 on the 600 training tiles at the cut-off): F1 0.873, precision 0.933, recall 0.821. Passed. In-sample, so not a result to report.
+- **Predictions:** Shigar 885, Chitral 1,271, west Gilgit 790, all made by this model with this cut-off. Not scored yet.
 
 ---
 
