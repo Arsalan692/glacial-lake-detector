@@ -496,11 +496,11 @@ Fold 0 is the single Batura/Passu block, which alone has more in-zone lakes than
 
 **Say it in the presentation:** "We found a wrong label in a published dataset: a snowy slope marked as a lake. Checking the answer key changed a result: in Chitral the U-Net's F1 is 0.675 with the published labels and 0.746 with the corrected ones — it is first either way."
 
-> **Important (1 Dec, after the final scoring):** the 93–94 % above is recall on the **balanced pixel table** (half lake, half not lake, cut-off 0.5). It is *not* the result of the final system. On whole tiles, with the final cut-offs, recall in Chitral is **0.53–0.80** (agreed labels, all models but Otsu), and the U-Net finds 41 % of Chitral's lakes. The final scores are in `HANDOVER.md` and `results/comparison.csv`.
+> **Important (30 Nov, after the final scoring):** the 93–94 % above is recall on the **balanced pixel table** (half lake, half not lake, cut-off 0.5). It is *not* the result of the final system. On whole tiles, with the final cut-offs, recall in Chitral is **0.53–0.80** (agreed labels, all models but Otsu), and the U-Net finds 41 % of Chitral's lakes. The final scores are in `HANDOVER.md` and `results/comparison.csv`.
 
 ---
 
-## 1 Dec: the paper draft (IEEE, LaTeX) and a journal correction
+## 30 Nov: the paper draft (IEEE, LaTeX) and a journal correction
 
 **What:** all experiments were finished by 30 Nov evening (see `HANDOVER.md`). We dropped notebook 09 (lake change) as future work and wrote the first full draft of the paper in `paper/` (IEEE conference format, for Overleaf).
 
@@ -512,7 +512,7 @@ Fold 0 is the single Batura/Passu block, which alone has more in-zone lakes than
 
 ---
 
-## 1 Dec: language pass on the paper
+## 30 Nov: language pass on the paper
 
 **What:** we rewrote the wording of `paper/main.tex` so it reads more naturally. Only the language changed: every number, citation, table, figure and section is the same.
 
@@ -522,7 +522,7 @@ Fold 0 is the single Batura/Passu block, which alone has more in-zone lakes than
 
 ---
 
-## 1 Dec: the presentation slides
+## 30 Nov: the presentation slides
 
 **What:** two versions of the PowerPoint deck for the talk, both kept so the team can choose: `slides/glacial_lakes_talk_v1.pptx` (15 slides, full-sentence titles) and `slides/glacial_lakes_talk_v2.pptx` (16 slides, short titles, an outline slide, less text on each slide; the details are in the speaker notes). PDF copies sit next to them. They are built by `slides/build_deck_v1.js` and `slides/build_deck_v2.js`, which read the numbers for every chart from `results/*.csv`. **The team chose version 1 for the presentation.**
 
@@ -532,7 +532,7 @@ Fold 0 is the single Batura/Passu block, which alone has more in-zone lakes than
 
 ---
 
-## 1 Dec: tidier appendix layout in the paper
+## 30 Nov: tidier appendix layout in the paper
 
 **What:** the appendix pages of the paper (pages 8 and 9) now read in normal two columns. Each table sits right after the paragraph that discusses it, instead of all tables coming after all the text. The table with the published-label scores is now one column wide: the three test areas are stacked as row groups (Model, F1, Recall, Lakes found) instead of ten side-by-side columns. The example-tiles figure is one column wide, the same size as before.
 
