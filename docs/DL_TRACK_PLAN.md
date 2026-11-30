@@ -20,7 +20,7 @@ The step-by-step plan for Arsalan's part of the team plan ([IMPLEMENTATION_PLAN.
 | 2 | Tile code `src/tiles.py` | Claude | ✅ done (real tiles tested 29 Nov) |
 | 3 | Pilot: 20 tiles per area | Arsalan (Colab) | ✅ done (30 Nov) |
 | 4 | Full 2020 tile export | Arsalan (Colab) | ✅ 5,391 of 5,391 tiles (30 Nov); Ibad to confirm he can read them |
-| 5 | U-Net code `src/dataset.py`, `src/unet.py` | Claude | ⬜ |
+| 5 | U-Net code `src/dataset.py`, `src/unet.py` | Claude | ✅ done (30 Nov, laptop only; GPU first used in Phase 6) |
 | 6 | U-Net experiments (7 runs) | Arsalan (Colab GPU) | ⬜ |
 | 7 | Change-year tiles (2019, 2025) | Arsalan (Colab) | ⬜ |
 | 8 | Score every model, figures | Arsalan + Claude | 🔒 needs Ibad's predictions |
@@ -167,19 +167,28 @@ Why Colab: tiles must land on the shared Google Drive for Ibad, and the U-Net ne
 
 ---
 
-## Phase 5 — U-Net code `src/dataset.py`, `src/unet.py` ⬜ NOT STARTED
+## Phase 5 — U-Net code `src/dataset.py`, `src/unet.py` ✅ DONE (30 Nov)
 
 **Goal:** a U-Net pipeline that is known to work before the real experiments. Can be written while phase 4 downloads.
 
-- [ ] **Dataset:** reads bands 1–14 as input and band 15 (`label`) as target; per-channel mean/std from **training tiles only** → `stats/norm_stats.json`; empty pixels → 0 after normalising; excluded from the loss.
-- [ ] **Imbalance:** sample tiles with lakes more often (about half of each batch).
-- [ ] **Augmentation (training only):** random flips and 90° rotations.
-- [ ] **Model:** `smp.Unet("resnet18", encoder_weights="imagenet", in_channels=14, classes=1)`.
-- [ ] **Training:** BCE + Dice loss, AdamW, early stopping on validation IoU (patience 5, max 40 epochs), checkpoint every epoch to Drive; tiles copied from Drive to the local `/content` disk first (much faster).
-- [ ] **Prediction:** writes `uint8` masks (1 lake, 0 not lake, 255 no data) on the tile's grid.
-- [ ] **Sanity check:** overfit 10 tiles. If it can't, there is a bug, not a tuning problem.
+- [x] **Dataset:** reads bands 1–14 as input and band 15 (`label`) as target; per-channel mean/std from **training tiles only** → `stats/norm_stats.json`; empty pixels → 0 after normalising; excluded from the loss.
+- [x] **Imbalance:** sample tiles with lakes more often (about half of each batch).
+- [x] **Augmentation (training only):** random flips and 90° rotations.
+- [x] **Model:** `smp.Unet("resnet18", encoder_weights="imagenet", in_channels=14, classes=1)`.
+- [x] **Training:** BCE + Dice loss, AdamW, early stopping on validation IoU (patience 5, max 40 epochs), checkpoint every epoch to Drive; tiles copied from Drive to the local `/content` disk first (much faster).
+- [x] **Prediction:** writes `uint8` masks (1 lake, 0 not lake, 255 no data) on the tile's grid.
+- [x] **Sanity check:** overfit 10 tiles. If it can't, there is a bug, not a tuning problem.
 
 **Done when:** a batch loads with shape (B, 14, 256, 256) and the 10-tile overfit test reaches near-perfect IoU.
+
+**Overfit test on 10 real training tiles (laptop CPU, no pretrained weights, goal IoU > 0.95):**
+1. Whole tiles, constant learning rate, 15 min: best 0.886, last 0.685 (unsteady). Not passed.
+2. Whole tiles, learning rate falling (cosine), 160 passes: 0.898, steady, still rising slowly. Not passed.
+3. The same tiles cut to their 128 × 128 window with most lake (4x faster), cosine, 237 passes: **0.995**. 24 wrong pixels of 4,571, all at lake edges; moving the prediction by one pixel in any direction drops it to 0.75-0.79, so image and label are aligned. So runs 1 and 2 stopped too early; there is no sign of a bug.
+
+**Changes from the plan above:** tiles are read once into a local cache (16-bit) instead of being copied; validation uses the best F1 over all cut-offs; CV groups are folds {1}, {0, 3}, {2, 4} (33 / 36 / 31 % of the training lake pixels). Excluding wrong labels is possible (`src/label_exclusions.json`) but off. 63 tests pass.
+
+**Not tested yet:** GPU / mixed precision and the pretrained encoder (both first used in Phase 6: do a one-epoch trial first).
 
 ---
 
